@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { DnaBackgroundAnimation } from '../components/DnaBackgroundAnimation';
+import { EdnaCinematicStory } from '../components/EdnaCinematicStory';
 import { GlobalEdnaMap } from '../components/GlobalEdnaMap';
 import { AnimatedCounter, Reveal } from '../components/MotionPrimitives';
 import { ResilientImage } from '../components/ResilientImage';
@@ -766,12 +767,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   isDark ? 'border-slate-700/80 bg-[#0A1F3D]' : 'border-slate-200 bg-white'
                 }`}
               >
-                <ResilientImage
-                  src={heroEdnaEcosystemImg}
-                  alt="Clear river and forest ecosystem cross-section showing environmental DNA sampling and glowing DNA strands"
-                  fallbackTitle="Environmental DNA Ecosystem Visualization"
-                  className="w-full h-full object-cover"
-                />
+                <EdnaCinematicStory fallbackImageSrc={heroEdnaEcosystemImg} />
               </div>
             </div>
           </div>
