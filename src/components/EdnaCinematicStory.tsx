@@ -16,12 +16,32 @@ interface WaterParticle {
   hue: 'cyan' | 'teal' | 'ice';
 }
 
+interface LiveBubble {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  wobblePhase: number;
+  wobbleFreq: number;
+  alpha: number;
+  life: number;
+}
+
+interface CardRipple {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  alpha: number;
+  seed: number;
+}
+
 interface NetworkNode {
   x: number;
   y: number;
   z: number;
   r: number;
-  ring: number;
 }
 
 const LOOP_MS = 28000;
@@ -49,7 +69,6 @@ function lerp(a: number, b: number, t: number): number {
 export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: EdnaCinematicStoryProps) {
   const photoRef = useRef<HTMLImageElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const turbRef = useRef<SVGFETurbulenceElement | null>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -69,30 +88,63 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const particles: WaterParticle[] = Array.from({ length: 84 }, (_, i) => ({
+    // Fine marine snow & translucent eDNA micro-specks
+    const particles: WaterParticle[] = Array.from({ length: 78 }, (_, i) => ({
       baseX: ((i * 73 + 17) % 100) / 100,
       baseY: ((i * 41 + 29) % 100) / 100,
       phaseX: (i * 0.67) % (Math.PI * 2),
       phaseY: (i * 1.13) % (Math.PI * 2),
-      radius: 1.1 + (i % 4) * 0.5,
+      radius: 0.65 + (i % 4) * 0.35,
       depth: 0.4 + ((i * 19) % 60) / 100,
       hue: i % 3 === 0 ? 'cyan' : i % 3 === 1 ? 'teal' : 'ice',
     }));
 
-    const networkNodes: NetworkNode[] = Array.from({ length: 24 }, (_, i) => {
-      const ring = i < 6 ? 1 : i < 14 ? 2 : 3;
-      const countInRing = ring === 1 ? 6 : ring === 2 ? 8 : 10;
-      const idxInRing = ring === 1 ? i : ring === 2 ? i - 6 : i - 14;
-      const radius = ring === 1 ? 0.13 : ring === 2 ? 0.26 : 0.39;
+    const networkNodes: NetworkNode[] = Array.from({ length: 20 }, (_, i) => {
+      const ring = i < 6 ? 1 : i < 13 ? 2 : 3;
+      const countInRing = ring === 1 ? 6 : 7;
+      const idxInRing = ring === 1 ? i : ring === 2 ? i - 6 : i - 13;
+      const radius = ring === 1 ? 0.13 : ring === 2 ? 0.25 : 0.37;
       const angle = (idxInRing / countInRing) * Math.PI * 2 + ring * 0.4;
       return {
         x: Math.cos(angle) * radius,
         y: Math.sin(angle) * radius * 0.62,
-        z: Math.sin(angle * 2 + i) * 0.35,
-        r: ring === 1 ? 4.8 : ring === 2 ? 3.8 : 2.9,
-        ring,
+        z: Math.sin(angle * 2 + i) * 0.32,
+        r: ring === 1 ? 2.6 : ring === 2 ? 2.1 : 1.7,
       };
     });
+
+    const bubbles: LiveBubble[] = [];
+    const ripples: CardRipple[] = [];
+    let lastHoverRipple = 0;
+
+    const spawnBubbles = (x: number, y: number, count: number, spread = 20) => {
+      for (let i = 0; i < count; i++) {
+        bubbles.push({
+          x: x + (Math.random() - 0.5) * spread,
+          y: y + (Math.random() - 0.5) * spread * 0.4,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: -(0.65 + Math.random() * 1.1),
+          r: 1.8 + Math.random() * 3.8,
+          wobblePhase: Math.random() * Math.PI * 2,
+          wobbleFreq: 3.0 + Math.random() * 2.2,
+          alpha: 0.48 + Math.random() * 0.28,
+          life: 1.0,
+        });
+      }
+      if (bubbles.length > 42) bubbles.splice(0, bubbles.length - 42);
+    };
+
+    const spawnRipple = (x: number, y: number, strong = false) => {
+      ripples.push({
+        x,
+        y,
+        r: strong ? 8 : 4,
+        maxR: strong ? 150 : 82,
+        alpha: strong ? 0.42 : 0.22,
+        seed: Math.random() * 50,
+      });
+      if (ripples.length > 10) ripples.shift();
+    };
 
     const resize = () => {
       const parent = canvas.parentElement;
@@ -110,6 +162,13 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
     resize();
     window.addEventListener('resize', resize);
 
+    // Ambient underwater bubbles rising gently from the kelp bed
+    const ambientTimer = window.setInterval(() => {
+      const w = canvas.clientWidth || 600;
+      const h = canvas.clientHeight || 340;
+      spawnBubbles(w * (0.15 + Math.random() * 0.72), h + 8, 1 + Math.floor(Math.random() * 2), 28);
+    }, 650);
+
     let mx = 0;
     let my = 0;
     let curX = 0;
@@ -120,22 +179,90 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
     const onPointerMove = (e: PointerEvent) => {
       mx = (e.clientX / window.innerWidth - 0.5) * 2;
       my = (e.clientY / window.innerHeight - 0.5) * 2;
-    };
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-    // Volumetric 3D shaded sphere helper for physically accurate molecular atoms/nodes
-    const draw3DSphere = (x: number, y: number, r: number, colorCore: string, colorRim: string, alpha: number) => {
-      if (alpha <= 0.01 || r <= 0.3) return;
+      const rect = canvas.getBoundingClientRect();
+      if (
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom
+      ) {
+        const now = performance.now();
+        if (now - lastHoverRipple > 160) {
+          lastHoverRipple = now;
+          const lx = e.clientX - rect.left;
+          const ly = e.clientY - rect.top;
+          spawnRipple(lx, ly, false);
+          spawnBubbles(lx, ly, 1, 10);
+        }
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom
+      ) {
+        const lx = e.clientX - rect.left;
+        const ly = e.clientY - rect.top;
+        spawnRipple(lx, ly, true);
+        spawnBubbles(lx, ly, 7, 22);
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+
+    const drawGlossyBubble = (b: LiveBubble, time: number) => {
+      const squash = Math.sin(time * b.wobbleFreq + b.wobblePhase) * 0.08;
+      const rx = b.r * (1 + squash);
+      const ry = b.r * (1 - squash);
+      const a = b.alpha * Math.min(1, b.life * 2);
+
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      const g = ctx.createRadialGradient(-rx * 0.28, -ry * 0.28, rx * 0.08, 0, 0, Math.max(rx, ry));
+      g.addColorStop(0, `rgba(225, 252, 255, ${a * 0.12})`);
+      g.addColorStop(0.7, `rgba(94, 234, 212, ${a * 0.08})`);
+      g.addColorStop(1, `rgba(210, 252, 255, ${a * 0.56})`);
+
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(180, 248, 255, ${a * 0.52})`;
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(-rx * 0.32, -ry * 0.32, rx * 0.26, ry * 0.15, -Math.PI * 0.25, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${a * 0.88})`;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, rx * 0.72, Math.PI * 0.18, Math.PI * 0.45);
+      ctx.strokeStyle = `rgba(94, 234, 212, ${a * 0.52})`;
+      ctx.lineWidth = 0.7;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawFineNode = (x: number, y: number, r: number, core: string, alpha: number) => {
+      if (alpha <= 0.01 || r <= 0.25) return;
       ctx.save();
       ctx.globalAlpha = alpha;
-      const g = ctx.createRadialGradient(x - r * 0.32, y - r * 0.32, r * 0.1, x, y, r);
-      g.addColorStop(0, '#FFFFFF');
-      g.addColorStop(0.35, colorCore);
-      g.addColorStop(0.85, colorRim);
-      g.addColorStop(1, 'rgba(3, 14, 28, 0.2)');
+      const halo = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6);
+      halo.addColorStop(0, '#FFFFFF');
+      halo.addColorStop(0.35, core);
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = g;
+      ctx.arc(x, y, r * 2.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     };
@@ -143,30 +270,21 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
     const render = (now: number) => {
       const t = ((now - startTime) % LOOP_MS) / LOOP_MS;
       const cycle = t * Math.PI * 2;
+      const timeSec = (now - startTime) * 0.001;
 
-      curX += (mx - curX) * 0.04;
-      curY += (my - curY) * 0.04;
+      curX += (mx - curX) * 0.045;
+      curY += (my - curY) * 0.045;
 
-      // Continuous 6-scene weights (seamless loop: t=0 matches t=1)
-      // S1 (0.00-0.18): Ecosystem | S2 (0.18-0.34): Reveal Invisible | S3 (0.34-0.54): DNA Helix
-      // S4 (0.54-0.72): Genetic Network | S5 (0.72-0.88): Biodiversity Illumination | S6 (0.88-1.00): Return
-      const traceGlow = band(t, 0.13, 0.26, 0.86, 0.97);
+      const traceGlow = band(t, 0.12, 0.25, 0.86, 0.97);
       const helixWeight = band(t, 0.28, 0.42, 0.60, 0.72);
       const networkWeight = band(t, 0.50, 0.62, 0.82, 0.92);
       const bioReveal = band(t, 0.68, 0.76, 0.88, 0.96);
       const macroDepth = band(t, 0.18, 0.38, 0.76, 0.95);
 
-      // Live SVG water wave refraction on the photorealistic underwater plate
-      if (turbRef.current) {
-        const bfX = 0.009 + Math.sin(cycle * 2) * 0.0025;
-        const bfY = 0.022 + Math.cos(cycle * 2) * 0.005;
-        turbRef.current.setAttribute('baseFrequency', `${bfX.toFixed(4)} ${bfY.toFixed(4)}`);
-      }
-
-      // Continuous cinematic camera push-in and pull-back (exact loop at t=0 & t=1)
-      const camZoom = 1.04 + macroDepth * 0.24;
-      const tx = -curX * 10 + Math.sin(cycle) * 8;
-      const ty = -curY * 8 + Math.cos(cycle) * 5;
+      // Tack-sharp photorealistic underwater plate (no SVG blur/distortion)
+      const camZoom = 1.03 + macroDepth * 0.14;
+      const tx = -curX * 8 + Math.sin(cycle) * 5;
+      const ty = -curY * 6 + Math.cos(cycle) * 3.5;
       photo.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${camZoom})`;
 
       const w = canvas.clientWidth;
@@ -174,56 +292,57 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
       if (w > 0 && h > 0) {
         ctx.clearRect(0, 0, w, h);
 
-        // Deep-water atmospheric focus veil during Scenes 2-4 (clears in Scene 5 & Scene 6)
-        const depthDim = clamp01(macroDepth * 0.62 - bioReveal * 0.42);
+        // Subtle depth focus without muddying the sharp ocean photo
+        const depthDim = clamp01(macroDepth * 0.24 - bioReveal * 0.18);
         if (depthDim > 0.01) {
           ctx.fillStyle = `rgba(3, 15, 32, ${depthDim})`;
           ctx.fillRect(0, 0, w, h);
         }
 
-        // Scene 1 & 5-6: Volumetric sunlight god-ray shimmer & Scene 5 biodiversity illumination
+        // 1. Live dancing underwater surface caustics & volumetric sunbeam shimmer
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         const sunX = w * 0.72;
-        const sunBoost = 0.11 + bioReveal * 0.14;
-        const rayGrad = ctx.createLinearGradient(sunX, 0, sunX - w * 0.24, h);
-        rayGrad.addColorStop(0, `rgba(185, 249, 255, ${sunBoost})`);
-        rayGrad.addColorStop(0.5, `rgba(38, 198, 166, ${sunBoost * 0.45})`);
+        const sunBoost = 0.08 + bioReveal * 0.1;
+        const rayGrad = ctx.createLinearGradient(sunX, 0, sunX - w * 0.22, h);
+        rayGrad.addColorStop(0, `rgba(195, 250, 255, ${sunBoost})`);
+        rayGrad.addColorStop(0.5, `rgba(38, 198, 166, ${sunBoost * 0.4})`);
         rayGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = rayGrad;
         ctx.beginPath();
-        ctx.moveTo(sunX - w * 0.16, 0);
+        ctx.moveTo(sunX - w * 0.14, 0);
         ctx.lineTo(sunX + w * 0.16, 0);
-        ctx.lineTo(sunX - w * 0.06, h);
-        ctx.lineTo(sunX - w * 0.5, h);
+        ctx.lineTo(sunX - w * 0.05, h);
+        ctx.lineTo(sunX - w * 0.46, h);
         ctx.closePath();
         ctx.fill();
 
-        // Scene 5: Bioluminescent blooms illuminating kelp & reef fish across the ecosystem
-        if (bioReveal > 0.02) {
-          const bloomSpots = [
-            { x: w * 0.24, y: h * 0.64, r: w * 0.22 },
-            { x: w * 0.58, y: h * 0.52, r: w * 0.24 },
-            { x: w * 0.80, y: h * 0.68, r: w * 0.20 },
-          ];
-          bloomSpots.forEach((b, idx) => {
-            const pulse = 0.75 + 0.25 * Math.sin(cycle * 3 + idx);
-            const bg = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, b.r);
-            bg.addColorStop(0, `rgba(38, 198, 166, ${0.22 * bioReveal * pulse})`);
-            bg.addColorStop(0.5, `rgba(33, 212, 253, ${0.1 * bioReveal * pulse})`);
-            bg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-            ctx.fillStyle = bg;
-            ctx.beginPath();
-            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-            ctx.fill();
-          });
+        // Dancing surface caustic light ribbons near the top
+        for (let i = 0; i < 6; i++) {
+          const cx = w * (0.22 + i * 0.12) + Math.sin(timeSec * 0.75 + i * 1.3) * 18;
+          const cy = h * (0.06 + (i % 2) * 0.05) + Math.cos(timeSec * 0.6 + i) * 7;
+          const rx = 56 + (i % 3) * 22;
+          const ry = 10 + (i % 2) * 5;
+          const ca = 0.045 + 0.025 * Math.sin(timeSec * 1.4 + i);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(Math.sin(timeSec * 0.4 + i) * 0.12);
+          ctx.scale(1, ry / rx);
+          const cg = ctx.createRadialGradient(0, 0, 1, 0, 0, rx);
+          cg.addColorStop(0, `rgba(210, 255, 252, ${ca})`);
+          cg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
         ctx.restore();
 
-        // Scene 3: Scientifically inspired 3D-shaded DNA double helix formed by converging particles
-        const helixLen = Math.min(w * 0.76, 480);
-        const amplitude = Math.min(h * 0.18, 56);
-        const rungCount = 20;
+        // 2. Ultra-fine translucent DNA double-helix filaments (Scenes 3 -> 4)
+        const helixLen = Math.min(w * 0.74, 460);
+        const amplitude = Math.min(h * 0.17, 52);
+        const rungCount = 22;
         const helixSpin = cycle * 2.4;
         const tilt = -0.26;
         const cosT = Math.cos(tilt);
@@ -233,7 +352,7 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
         for (let i = 0; i < rungCount; i++) {
           const u = i / (rungCount - 1);
           const lx = (u - 0.5) * helixLen;
-          const angle = u * Math.PI * 3.6 + helixSpin;
+          const angle = u * Math.PI * 3.8 + helixSpin;
           const ly1 = Math.sin(angle) * amplitude;
           const ly2 = Math.sin(angle + Math.PI) * amplitude;
           helixPoints.push({
@@ -251,24 +370,22 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
         }
 
         if (helixWeight > 0.02) {
-          // Base-pair hydrogen bridges with subtle gradient glow
           for (let i = 0; i < rungCount; i++) {
             const a = helixPoints[i * 2];
             const b = helixPoints[i * 2 + 1];
             const bridgeGrad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-            bridgeGrad.addColorStop(0, 'rgba(33, 212, 253, 0.75)');
-            bridgeGrad.addColorStop(0.5, 'rgba(165, 243, 252, 0.4)');
-            bridgeGrad.addColorStop(1, 'rgba(38, 198, 166, 0.75)');
+            bridgeGrad.addColorStop(0, 'rgba(92, 225, 255, 0.55)');
+            bridgeGrad.addColorStop(0.5, 'rgba(224, 251, 255, 0.2)');
+            bridgeGrad.addColorStop(1, 'rgba(94, 234, 212, 0.55)');
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
             ctx.strokeStyle = bridgeGrad;
-            ctx.globalAlpha = helixWeight * (0.25 + Math.abs(a.depth) * 0.5);
-            ctx.lineWidth = 1.7;
+            ctx.globalAlpha = helixWeight * (0.16 + Math.abs(a.depth) * 0.34);
+            ctx.lineWidth = 0.9;
             ctx.stroke();
           }
 
-          // Smooth curved phosphate backbones (quadratic curves, no jagged polyline corners)
           for (let strand = 0; strand < 2; strand++) {
             ctx.save();
             ctx.beginPath();
@@ -280,30 +397,24 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
               ctx.quadraticCurveTo(pts[i].x, pts[i].y, xc, yc);
             }
             ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
-            ctx.strokeStyle = strand === 0 ? '#21D4FD' : '#26C6A6';
+            ctx.strokeStyle = strand === 0 ? 'rgba(92, 225, 255, 0.72)' : 'rgba(94, 234, 212, 0.72)';
             ctx.shadowColor = strand === 0 ? '#21D4FD' : '#26C6A6';
-            ctx.shadowBlur = 12;
-            ctx.globalAlpha = helixWeight * 0.85;
-            ctx.lineWidth = 2.6;
+            ctx.shadowBlur = 8;
+            ctx.globalAlpha = helixWeight * 0.65;
+            ctx.lineWidth = 1.25;
             ctx.stroke();
             ctx.restore();
           }
           ctx.globalAlpha = 1;
 
-          // Depth-sorted 3D molecular spheres along the helix
-          const sorted = [...helixPoints].sort((p1, p2) => p1.depth - p2.depth);
-          for (const pt of sorted) {
-            const rad = 3.2 + (pt.depth + 1) * 1.4;
-            const alpha = helixWeight * (0.45 + (pt.depth + 1) * 0.25);
-            if (pt.strand === 0) {
-              draw3DSphere(pt.x, pt.y, rad, '#21D4FD', '#0877C9', alpha);
-            } else {
-              draw3DSphere(pt.x, pt.y, rad, '#5EEAD4', '#0F766E', alpha);
-            }
+          for (const pt of helixPoints) {
+            const rad = 1.2 + (pt.depth + 1) * 0.55;
+            const alpha = helixWeight * (0.28 + (pt.depth + 1) * 0.22);
+            drawFineNode(pt.x, pt.y, rad, pt.strand === 0 ? '#5CE1FF' : '#5EEAD4', alpha);
           }
         }
 
-        // Scene 4 -> 5: Interconnected genetic pathways & molecular analysis network
+        // 3. Fine translucent genetic network splines (Scenes 4 -> 5)
         if (networkWeight > 0.02) {
           const rot = cycle * 0.65;
           const projected = networkNodes.map((n, idx) => {
@@ -313,48 +424,50 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
               x: w / 2 + rx * w * 0.82,
               y: h / 2 + ry * h * 0.82,
               r: n.r,
-              ring: n.ring,
             };
           });
 
-          // Smooth curved genetic pathways + traveling sequencing light pulse
           for (let i = 0; i < projected.length; i++) {
             const a = projected[i];
             const b = projected[(i + 1) % projected.length];
             const c = projected[(i + 7) % projected.length];
             [b, c].forEach((dest, edgeIdx) => {
               const mxEdge = (a.x + dest.x) / 2;
-              const myEdge = (a.y + dest.y) / 2 - 14;
+              const myEdge = (a.y + dest.y) / 2 - 12;
               ctx.beginPath();
               ctx.moveTo(a.x, a.y);
               ctx.quadraticCurveTo(mxEdge, myEdge, dest.x, dest.y);
-              ctx.strokeStyle = 'rgba(94, 234, 212, 0.42)';
-              ctx.globalAlpha = networkWeight * 0.72;
-              ctx.lineWidth = 1.2;
+              ctx.strokeStyle = 'rgba(120, 240, 232, 0.34)';
+              ctx.globalAlpha = networkWeight * 0.55;
+              ctx.lineWidth = 0.85;
               ctx.stroke();
 
-              // Traveling data/sequencing pulse along pathway
               const pulseU = (t * 4 + i * 0.17 + edgeIdx * 0.4) % 1;
-              const px = (1 - pulseU) * (1 - pulseU) * a.x + 2 * (1 - pulseU) * pulseU * mxEdge + pulseU * pulseU * dest.x;
-              const py = (1 - pulseU) * (1 - pulseU) * a.y + 2 * (1 - pulseU) * pulseU * myEdge + pulseU * pulseU * dest.y;
-              draw3DSphere(px, py, 2.2, '#E0FBFF', '#21D4FD', networkWeight * 0.85);
+              const px =
+                (1 - pulseU) * (1 - pulseU) * a.x +
+                2 * (1 - pulseU) * pulseU * mxEdge +
+                pulseU * pulseU * dest.x;
+              const py =
+                (1 - pulseU) * (1 - pulseU) * a.y +
+                2 * (1 - pulseU) * pulseU * myEdge +
+                pulseU * pulseU * dest.y;
+              drawFineNode(px, py, 1.3, '#E0FBFF', networkWeight * 0.68);
             });
           }
 
           projected.forEach((node, idx) => {
-            draw3DSphere(
+            drawFineNode(
               node.x,
               node.y,
-              node.r,
-              idx % 2 === 0 ? '#21D4FD' : '#5EEAD4',
-              '#0877C9',
-              networkWeight * 0.92
+              node.r * 0.72,
+              idx % 2 === 0 ? '#5CE1FF' : '#5EEAD4',
+              networkWeight * 0.72
             );
           });
           ctx.globalAlpha = 1;
         }
 
-        // Suspended marine snow -> Scene 2 glowing eDNA traces -> Scene 3 helix convergence -> Scene 6 dispersal
+        // 4. Fine marine snow & eDNA particles
         particles.forEach((p, idx) => {
           const floatX = ((p.baseX + Math.sin(cycle + p.phaseX) * 0.03 + 1) % 1) * w;
           const floatY = ((p.baseY + Math.cos(cycle + p.phaseY) * 0.035 + 1) % 1) * h;
@@ -367,25 +480,65 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
             const target = helixPoints[idx];
             px = lerp(floatX, target.x, helixWeight);
             py = lerp(floatY, target.y, helixWeight);
-            pr = lerp(p.radius, 2.8, helixWeight);
+            pr = lerp(p.radius, 1.45, helixWeight);
           }
 
-          if (traceGlow > 0.04 && idx % 2 === 0) {
-            const glowGrad = ctx.createRadialGradient(px, py, 0, px, py, pr * 4.2);
-            glowGrad.addColorStop(0, `rgba(120, 246, 255, ${0.26 * traceGlow})`);
+          if (traceGlow > 0.04 && idx % 3 === 0) {
+            const glowGrad = ctx.createRadialGradient(px, py, 0, px, py, pr * 3.6);
+            glowGrad.addColorStop(0, `rgba(140, 248, 255, ${0.18 * traceGlow})`);
             glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = glowGrad;
             ctx.beginPath();
-            ctx.arc(px, py, pr * 4.2, 0, Math.PI * 2);
+            ctx.arc(px, py, pr * 3.6, 0, Math.PI * 2);
             ctx.fill();
           }
 
           ctx.beginPath();
           ctx.arc(px, py, pr, 0, Math.PI * 2);
-          ctx.fillStyle = p.hue === 'cyan' ? '#21D4FD' : p.hue === 'teal' ? '#5EEAD4' : '#E0F7FA';
-          ctx.globalAlpha = clamp01(0.28 + traceGlow * 0.58) * p.depth;
+          ctx.fillStyle = p.hue === 'cyan' ? '#7CE7FF' : p.hue === 'teal' ? '#74F2DC' : '#ECFCFF';
+          ctx.globalAlpha = clamp01(0.24 + traceGlow * 0.42) * p.depth;
           ctx.fill();
         });
+
+        // 5. Real underwater glossy rising bubbles
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          b.y += b.vy;
+          b.x += b.vx + Math.sin(timeSec * b.wobbleFreq + b.wobblePhase) * 0.28;
+          b.life -= 0.005;
+          if (b.life <= 0 || b.y < -12) {
+            bubbles.splice(i, 1);
+            continue;
+          }
+          drawGlossyBubble(b, timeSec);
+        }
+
+        // 6. Fine organic water ripples on pointer hover/click inside card
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 1.9;
+          const progress = rp.r / rp.maxR;
+          if (progress >= 1) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const fade = Math.pow(1 - progress, 1.4);
+          ctx.beginPath();
+          const segs = 48;
+          for (let s = 0; s <= segs; s++) {
+            const ang = (s / segs) * Math.PI * 2;
+            const wob = Math.sin(ang * 4 + rp.seed + timeSec * 2.2) * 2.4 * (0.4 + progress);
+            const rr = rp.r + wob;
+            const rx = rp.x + Math.cos(ang) * rr;
+            const ry = rp.y + Math.sin(ang) * rr * 0.74;
+            if (s === 0) ctx.moveTo(rx, ry);
+            else ctx.lineTo(rx, ry);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = `rgba(170, 248, 255, ${rp.alpha * fade})`;
+          ctx.lineWidth = 1.1 * fade;
+          ctx.stroke();
+        }
         ctx.globalAlpha = 1;
       }
 
@@ -395,8 +548,10 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
     rafId = requestAnimationFrame(render);
 
     return () => {
+      window.clearInterval(ambientTimer);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
       cancelAnimationFrame(rafId);
     };
   }, [prefersReducedMotion]);
@@ -416,30 +571,8 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
     <div
       className="relative w-full h-full min-h-[300px] sm:min-h-[340px] overflow-hidden bg-[#030E20]"
       role="img"
-      aria-label="Continuous 6-scene photorealistic environmental DNA scientific storytelling sequence"
+      aria-label="Sharp photorealistic underwater environmental DNA ecosystem with fine transparent live animation"
     >
-      <svg className="absolute w-0 h-0" aria-hidden="true">
-        <defs>
-          <filter id="edna-card-wave" x="-10%" y="-10%" width="120%" height="120%">
-            <feTurbulence
-              ref={turbRef}
-              type="fractalNoise"
-              baseFrequency="0.009 0.022"
-              numOctaves="2"
-              seed="11"
-              result="noise"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="7"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-
       <img
         ref={photoRef}
         src={heroEdnaPhotoreal}
@@ -450,7 +583,6 @@ export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: Edn
           top: '-4%',
           width: '108%',
           height: '108%',
-          filter: 'url(#edna-card-wave)',
         }}
       />
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 block w-full h-full" />
