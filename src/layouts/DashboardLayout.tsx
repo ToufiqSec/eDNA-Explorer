@@ -63,7 +63,7 @@ export function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   const { user, profile, logout, resendVerification, refreshProfile } = useAuth();
-  const { preset, compactMode } = useTheme();
+  const { preset, compactMode, isDark } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [verificationMsg, setVerificationMsg] = useState<string | null>(null);
 
@@ -168,7 +168,7 @@ export function DashboardLayout({
   );
 
   return (
-    <div className="min-h-screen bg-[#F7FAF8] flex">
+    <div className={`min-h-screen flex transition-colors duration-300 ${isDark ? 'bg-[#061426]' : 'bg-[#F5F8FC]'}`}>
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -187,20 +187,28 @@ export function DashboardLayout({
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header
+          className={`h-16 border-b px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30 backdrop-blur-md transition-colors ${
+            isDark ? 'bg-[#0A1F3D]/90 border-white/10' : 'bg-white/95 border-slate-200'
+          }`}
+        >
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="lg:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg"
+              className={`lg:hidden p-2 rounded-lg ${
+                isDark ? 'text-slate-300 hover:bg-white/10' : 'text-slate-600 hover:bg-slate-100'
+              }`}
               aria-label="Open navigation drawer"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0">
-              <span className="text-slate-400 hidden sm:inline">Researcher Workspace</span>
-              <span className="text-slate-300 hidden sm:inline">/</span>
-              <h1 className="font-display font-semibold text-slate-900 truncate">
+              <span className={`hidden sm:inline ${isDark ? 'text-[#A9B7C9]' : 'text-slate-400'}`}>
+                Researcher Workspace
+              </span>
+              <span className={`hidden sm:inline ${isDark ? 'text-white/20' : 'text-slate-300'}`}>/</span>
+              <h1 className={`font-display font-semibold truncate ${isDark ? 'text-[#F5F8FC]' : 'text-slate-900'}`}>
                 {activeItem.label}
               </h1>
             </div>

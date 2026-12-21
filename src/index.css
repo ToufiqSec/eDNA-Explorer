@@ -4,20 +4,42 @@
   --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-navy-950: #061326;
-  --color-navy-900: #0B1F3A;
-  --color-navy-800: #132D52;
-  --color-emerald-800: #115E3B;
-  --color-emerald-900: #0D4A2E;
-  --color-teal-600: #0D9488;
+  --color-midnight-950: #061426;
+  --color-ocean-900: #0A1F3D;
+  --color-ocean-600: #0877C9;
+  --color-cyan-400: #21D4FD;
+  --color-teal-400: #26C6A6;
+  --color-soft-white: #F5F8FC;
+  --color-muted-grey: #A9B7C9;
+}
+
+:root {
+  --bg-page: #061426;
+  --bg-surface: #0A1F3D;
+  --bg-surface-alt: #0E274B;
+  --border-subtle: rgba(169, 183, 201, 0.16);
+  --text-primary: #F5F8FC;
+  --text-secondary: #A9B7C9;
+  --theme-primary: #0877C9;
+  --theme-secondary: #21D4FD;
+  --theme-teal: #26C6A6;
+}
+
+:root[data-theme="light"] {
+  --bg-page: #F5F8FC;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #EDF3FA;
+  --border-subtle: #CBD5E1;
+  --text-primary: #061426;
+  --text-secondary: #475569;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    color: #0f172a;
-    background-color: #ffffff;
+    color: var(--text-primary);
+    background-color: var(--bg-page);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -29,21 +51,31 @@
   }
 
   :focus-visible {
-    outline: 2px solid #0D9488;
+    outline: 2px solid #21D4FD;
     outline-offset: 2px;
   }
 }
 
-.glass-surface {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+.glass-nav-dark {
+  background: rgba(6, 20, 38, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
-.sci-grid-bg {
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(17, 94, 59, 0.08) 1px, transparent 0);
-  background-size: 24px 24px;
+.glass-nav-light {
+  background: rgba(245, 248, 252, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.sci-grid-dark {
+  background-image: radial-gradient(circle at 1px 1px, rgba(33, 212, 253, 0.08) 1px, transparent 0);
+  background-size: 26px 26px;
+}
+
+.sci-grid-light {
+  background-image: radial-gradient(circle at 1px 1px, rgba(8, 119, 201, 0.08) 1px, transparent 0);
+  background-size: 26px 26px;
 }
 
 @media (prefers-reduced-motion: reduce) {

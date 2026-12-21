@@ -8,8 +8,18 @@ const BASE_PAIRS: Array<[string, string]> = [
   ['C', 'G'],
 ];
 
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  alpha: number;
+  cyan: boolean;
+}
+
 export function DnaBackgroundAnimation() {
-  const { preset } = useTheme();
+  const { isDark } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -24,6 +34,17 @@ export function DnaBackgroundAnimation() {
 
     let rafId = 0;
     let phase = 0;
+
+    // Subtle floating molecular particles
+    const particles: Particle[] = Array.from({ length: 24 }, (_, idx) => ({
+      x: ((idx * 97) % 100) / 100,
+      y: ((idx * 53) % 100) / 100,
+      vx: ((idx % 5) - 2) * 0.00018,
+      vy: (((idx * 3) % 5) - 2) * 0.00016,
+      r: 1.5 + (idx % 3) * 0.8,
+      alpha: 0.18 + (idx % 4) * 0.08,
+      cyan: idx % 2 === 0,
+    }));
 
     const resize = () => {
       const parent = canvas.parentElement;
@@ -41,6 +62,10 @@ export function DnaBackgroundAnimation() {
     resize();
     window.addEventListener('resize', resize);
 
+    const strandPrimary = '#0877C9'; // Ocean Blue
+    const strandCyan = '#21D4FD'; // Electric Cyan
+    const rungTeal = '#26C6A6'; // Teal
+
     const drawFrame = () => {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
@@ -49,11 +74,30 @@ export function DnaBackgroundAnimation() {
       ctx.clearRect(0, 0, w, h);
 
       const isMobile = w < 640;
-      const centerX = isMobile ? w * 0.55 : w * 0.68;
+      const baseAlphaBoost = isDark ? 1 : 0.65;
+
+      // 1. Subtle molecular particles & connection points
+      const visibleParticles = isMobile ? particles.slice(0, 10) : particles;
+      for (const p of visibleParticles) {
+        if (!reducedMotion) {
+          p.x = (p.x + p.vx + 1) % 1;
+          p.y = (p.y + p.vy + 1) % 1;
+        }
+        const px = p.x * w;
+        const py = p.y * h;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.cyan ? strandCyan : strandPrimary;
+        ctx.globalAlpha = p.alpha * baseAlphaBoost;
+        ctx.fill();
+      }
+
+      // 2. 3D-style rotating DNA double helix
+      const centerX = isMobile ? w * 0.54 : w * 0.72;
       const centerY = h * 0.48;
-      const helixLen = Math.min(w * 0.9, 860);
-      const amplitude = isMobile ? 44 : 68;
-      const tilt = -0.26;
+      const helixLen = Math.min(w * 0.92, 880);
+      const amplitude = isMobile ? 42 : 70;
+      const tilt = -0.25;
       const steps = isMobile ? 64 : 120;
       const rungCount = isMobile ? 12 : 18;
 
@@ -88,13 +132,13 @@ export function DnaBackgroundAnimation() {
         });
       }
 
-      // 1. Complementary base-pair rungs (A-T / G-C)
+      // Base-pair rungs
       for (const r of rungs) {
-        const alpha = 0.14 + Math.abs(r.depth) * 0.16;
+        const alpha = (0.14 + Math.abs(r.depth) * 0.22) * baseAlphaBoost;
         ctx.beginPath();
         ctx.moveTo(r.x, r.y1);
         ctx.lineTo(r.x, r.y2);
-        ctx.strokeStyle = r.idx % 2 === 0 ? preset.primary : preset.secondary;
+        ctx.strokeStyle = r.idx % 2 === 0 ? rungTeal : strandCyan;
         ctx.globalAlpha = alpha;
         ctx.lineWidth = 1.5;
         ctx.setLineDash([4, 4]);
@@ -102,7 +146,7 @@ export function DnaBackgroundAnimation() {
       }
       ctx.setLineDash([]);
 
-      // 2. Backbone Strand A
+      // Glow-layered Backbone Strand A (Electric Cyan)
       ctx.beginPath();
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;
@@ -111,12 +155,12 @@ export function DnaBackgroundAnimation() {
         if (s === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = preset.primary;
-      ctx.globalAlpha = 0.26;
-      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = strandCyan;
+      ctx.globalAlpha = 0.28 * baseAlphaBoost;
+      ctx.lineWidth = 3;
       ctx.stroke();
 
-      // 3. Backbone Strand B
+      // Backbone Strand B (Ocean Blue)
       ctx.beginPath();
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;
@@ -125,35 +169,35 @@ export function DnaBackgroundAnimation() {
         if (s === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = preset.secondary;
-      ctx.globalAlpha = 0.24;
-      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = strandPrimary;
+      ctx.globalAlpha = 0.34 * baseAlphaBoost;
+      ctx.lineWidth = 3;
       ctx.stroke();
 
-      // 4. Nucleotide nodes & legible complementary A-T / G-C labels on desktop
+      // Depth-shaded molecular nodes & legible complementary A-T / G-C labels
       ctx.font = '600 9px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
       for (const r of rungs) {
-        const radiusA = 4 + r.depth * 1.6;
-        const radiusB = 4 - r.depth * 1.6;
+        const radiusA = 4 + r.depth * 1.8;
+        const radiusB = 4 - r.depth * 1.8;
 
         ctx.beginPath();
         ctx.arc(r.x, r.y1, Math.max(2.2, radiusA), 0, Math.PI * 2);
-        ctx.fillStyle = preset.primary;
-        ctx.globalAlpha = r.depth >= 0 ? 0.36 : 0.16;
+        ctx.fillStyle = strandCyan;
+        ctx.globalAlpha = (r.depth >= 0 ? 0.52 : 0.2) * baseAlphaBoost;
         ctx.fill();
 
         ctx.beginPath();
         ctx.arc(r.x, r.y2, Math.max(2.2, radiusB), 0, Math.PI * 2);
-        ctx.fillStyle = preset.secondary;
-        ctx.globalAlpha = r.depth < 0 ? 0.36 : 0.16;
+        ctx.fillStyle = strandPrimary;
+        ctx.globalAlpha = (r.depth < 0 ? 0.52 : 0.2) * baseAlphaBoost;
         ctx.fill();
 
-        if (!isMobile && Math.abs(r.y1 - r.y2) > 48 && r.idx % 3 === 0) {
-          ctx.globalAlpha = 0.28;
-          ctx.fillStyle = '#0B1F3A';
+        if (!isMobile && Math.abs(r.y1 - r.y2) > 52 && r.idx % 3 === 0) {
+          ctx.globalAlpha = 0.36 * baseAlphaBoost;
+          ctx.fillStyle = isDark ? '#F5F8FC' : '#061426';
           const offset1 = r.y1 < r.y2 ? -12 : 12;
           const offset2 = r.y1 < r.y2 ? 12 : -12;
           ctx.fillText(r.pair[0], r.x, r.y1 + offset1);
@@ -167,7 +211,7 @@ export function DnaBackgroundAnimation() {
     const tick = () => {
       drawFrame();
       if (!reducedMotion) {
-        phase += 0.015;
+        phase += 0.014;
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -178,7 +222,7 @@ export function DnaBackgroundAnimation() {
       window.removeEventListener('resize', resize);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [preset.primary, preset.secondary]);
+  }, [isDark]);
 
   return (
     <div

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-export type ThemePresetId = 'emerald' | 'ocean' | 'indigo' | 'cyan';
+export type ColorMode = 'dark' | 'light';
+export type ThemePresetId = 'ocean' | 'emerald' | 'indigo' | 'cyan';
 
 export interface ThemePreset {
   id: ThemePresetId;
@@ -13,40 +14,44 @@ export interface ThemePreset {
 
 export const THEME_PRESETS: ThemePreset[] = [
   {
+    id: 'ocean',
+    label: 'Ocean & Cyan',
+    primary: '#0877C9',
+    secondary: '#21D4FD',
+    soft: '#E0F4FF',
+    swatch: '#0877C9',
+  },
+  {
     id: 'emerald',
-    label: 'Emerald Forest',
+    label: 'Emerald & Teal',
     primary: '#115E3B',
-    secondary: '#0D9488',
+    secondary: '#26C6A6',
     soft: '#ECFDF5',
     swatch: '#115E3B',
   },
   {
-    id: 'ocean',
-    label: 'Ocean Teal',
-    primary: '#0F766E',
-    secondary: '#0284C7',
-    soft: '#F0FDFA',
-    swatch: '#0F766E',
-  },
-  {
     id: 'indigo',
     label: 'Deep Indigo',
-    primary: '#3730A3',
-    secondary: '#0D9488',
+    primary: '#4338CA',
+    secondary: '#26C6A6',
     soft: '#EEF2FF',
-    swatch: '#3730A3',
+    swatch: '#4338CA',
   },
   {
     id: 'cyan',
-    label: 'Bio Cyan',
-    primary: '#0369A1',
-    secondary: '#10B981',
-    soft: '#F0F9FF',
-    swatch: '#0369A1',
+    label: 'Bio Teal',
+    primary: '#0F766E',
+    secondary: '#21D4FD',
+    soft: '#F0FDFA',
+    swatch: '#0F766E',
   },
 ];
 
 interface ThemeContextValue {
+  mode: ColorMode;
+  setMode: (mode: ColorMode) => void;
+  toggleMode: () => void;
+  isDark: boolean;
   preset: ThemePreset;
   setPresetId: (id: ThemePresetId) => void;
   compactMode: boolean;
@@ -56,6 +61,16 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [mode, setModeState] = useState<ColorMode>(() => {
+    try {
+      const saved = localStorage.getItem('edna_color_mode') as ColorMode | null;
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return 'dark'; // Default: Premium Midnight Navy dark theme
+  });
+
   const [presetId, setPresetIdState] = useState<ThemePresetId>(() => {
     try {
       const saved = localStorage.getItem('edna_theme_preset') as ThemePresetId | null;
@@ -63,7 +78,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage errors
     }
-    return 'emerald';
+    return 'ocean';
   });
 
   const [compactMode, setCompactModeState] = useState<boolean>(() => {
@@ -78,16 +93,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const root = document.documentElement;
+    root.setAttribute('data-theme', mode);
     root.style.setProperty('--theme-primary', preset.primary);
     root.style.setProperty('--theme-secondary', preset.secondary);
-    root.style.setProperty('--theme-soft', preset.soft);
     try {
+      localStorage.setItem('edna_color_mode', mode);
       localStorage.setItem('edna_theme_preset', preset.id);
     } catch {
       // Ignore storage errors
     }
-  }, [preset]);
+  }, [mode, preset]);
 
+  const setMode = (next: ColorMode) => setModeState(next);
+  const toggleMode = () => setModeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const setPresetId = (id: ThemePresetId) => setPresetIdState(id);
   const setCompactMode = (compact: boolean) => {
     setCompactModeState(compact);
@@ -99,7 +117,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ preset, setPresetId, compactMode, setCompactMode }}>
+    <ThemeContext.Provider
+      value={{
+        mode,
+        setMode,
+        toggleMode,
+        isDark: mode === 'dark',
+        preset,
+        setPresetId,
+        compactMode,
+        setCompactMode,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

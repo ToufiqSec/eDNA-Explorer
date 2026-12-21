@@ -3,27 +3,58 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { MotionConfig } from 'motion/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { useNavigation } from './hooks/useNavigation';
 import { DashboardLayout, DashboardSection } from './layouts/DashboardLayout';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { BiodiversityView } from './pages/dashboard/BiodiversityView';
-import { DnaAnalysisView } from './pages/dashboard/DnaAnalysisView';
-import { HelpSupportView } from './pages/dashboard/HelpSupportView';
-import { MyDatasetsView } from './pages/dashboard/MyDatasetsView';
-import { OverviewView } from './pages/dashboard/OverviewView';
-import { ProfileSettingsView } from './pages/dashboard/ProfileSettingsView';
-import { ReportsView } from './pages/dashboard/ReportsView';
-import { TaxonomyResultsView } from './pages/dashboard/TaxonomyResultsView';
-import { UploadDatasetView } from './pages/dashboard/UploadDatasetView';
-import { VisualisationsView } from './pages/dashboard/VisualisationsView';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+
+const AdminDashboardPage = lazy(() =>
+  import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage }))
+);
+const BiodiversityView = lazy(() =>
+  import('./pages/dashboard/BiodiversityView').then((m) => ({ default: m.BiodiversityView }))
+);
+const DnaAnalysisView = lazy(() =>
+  import('./pages/dashboard/DnaAnalysisView').then((m) => ({ default: m.DnaAnalysisView }))
+);
+const HelpSupportView = lazy(() =>
+  import('./pages/dashboard/HelpSupportView').then((m) => ({ default: m.HelpSupportView }))
+);
+const MyDatasetsView = lazy(() =>
+  import('./pages/dashboard/MyDatasetsView').then((m) => ({ default: m.MyDatasetsView }))
+);
+const OverviewView = lazy(() =>
+  import('./pages/dashboard/OverviewView').then((m) => ({ default: m.OverviewView }))
+);
+const ProfileSettingsView = lazy(() =>
+  import('./pages/dashboard/ProfileSettingsView').then((m) => ({ default: m.ProfileSettingsView }))
+);
+const ReportsView = lazy(() =>
+  import('./pages/dashboard/ReportsView').then((m) => ({ default: m.ReportsView }))
+);
+const TaxonomyResultsView = lazy(() =>
+  import('./pages/dashboard/TaxonomyResultsView').then((m) => ({ default: m.TaxonomyResultsView }))
+);
+const UploadDatasetView = lazy(() =>
+  import('./pages/dashboard/UploadDatasetView').then((m) => ({ default: m.UploadDatasetView }))
+);
+const VisualisationsView = lazy(() =>
+  import('./pages/dashboard/VisualisationsView').then((m) => ({ default: m.VisualisationsView }))
+);
+
+function RouteLoader() {
+  return (
+    <div className="min-h-[240px] flex items-center justify-center p-6">
+      <div className="text-sm text-slate-500 font-mono">Loading workspace module...</div>
+    </div>
+  );
+}
 
 function resolveDashboardSection(pathname: string): DashboardSection {
   if (pathname === '/dashboard/upload') return 'upload';
@@ -53,7 +84,11 @@ function AppRouter() {
   }, [loading, isDashboardRoute, user, pathname, navigate]);
 
   if (pathname === '/admin') {
-    return <AdminDashboardPage onNavigate={navigate} />;
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <AdminDashboardPage onNavigate={navigate} />
+      </Suspense>
+    );
   }
 
   if (pathname === '/login') {
@@ -73,8 +108,8 @@ function AppRouter() {
   if (isDashboardRoute) {
     if (loading || !user) {
       return (
-        <div className="min-h-screen bg-[#F7FAF8] flex items-center justify-center p-6">
-          <div className="text-sm text-slate-600 font-mono">Loading researcher workspace...</div>
+        <div className="min-h-screen bg-[#061426] flex items-center justify-center p-6">
+          <div className="text-sm text-[#A9B7C9] font-mono">Loading researcher workspace...</div>
         </div>
       );
     }
@@ -83,16 +118,18 @@ function AppRouter() {
 
     return (
       <DashboardLayout activeSection={section} onNavigate={navigate}>
-        {section === 'overview' && <OverviewView onNavigate={navigate} />}
-        {section === 'upload' && <UploadDatasetView onNavigate={navigate} />}
-        {section === 'datasets' && <MyDatasetsView onNavigate={navigate} />}
-        {section === 'analysis' && <DnaAnalysisView onNavigate={navigate} />}
-        {section === 'taxonomy' && <TaxonomyResultsView onNavigate={navigate} />}
-        {section === 'biodiversity' && <BiodiversityView onNavigate={navigate} />}
-        {section === 'visualisations' && <VisualisationsView onNavigate={navigate} />}
-        {section === 'reports' && <ReportsView onNavigate={navigate} />}
-        {section === 'profile' && <ProfileSettingsView onNavigate={navigate} />}
-        {section === 'help' && <HelpSupportView />}
+        <Suspense fallback={<RouteLoader />}>
+          {section === 'overview' && <OverviewView onNavigate={navigate} />}
+          {section === 'upload' && <UploadDatasetView onNavigate={navigate} />}
+          {section === 'datasets' && <MyDatasetsView onNavigate={navigate} />}
+          {section === 'analysis' && <DnaAnalysisView onNavigate={navigate} />}
+          {section === 'taxonomy' && <TaxonomyResultsView onNavigate={navigate} />}
+          {section === 'biodiversity' && <BiodiversityView onNavigate={navigate} />}
+          {section === 'visualisations' && <VisualisationsView onNavigate={navigate} />}
+          {section === 'reports' && <ReportsView onNavigate={navigate} />}
+          {section === 'profile' && <ProfileSettingsView onNavigate={navigate} />}
+          {section === 'help' && <HelpSupportView />}
+        </Suspense>
       </DashboardLayout>
     );
   }

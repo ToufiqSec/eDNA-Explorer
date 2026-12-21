@@ -86,29 +86,35 @@ const WORLD_EDNA_MARKERS: WorldEdnaMarker[] = [
 ];
 
 export function GlobalEdnaMap() {
-  const { preset } = useTheme();
+  const { preset, isDark } = useTheme();
   const [selected, setSelected] = useState<WorldEdnaMarker>(WORLD_EDNA_MARKERS[4]);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs">
+    <div
+      className={`rounded-2xl p-5 sm:p-6 border transition-colors ${
+        isDark
+          ? 'bg-[#0A1F3D]/80 border-white/10 shadow-xl shadow-black/25'
+          : 'bg-white border-slate-200 shadow-xs'
+      }`}
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D9488]">
+          <div className={`inline-flex items-center gap-1.5 text-xs font-semibold ${isDark ? 'text-[#21D4FD]' : 'text-[#0D9488]'}`}>
             <Globe2 className="w-3.5 h-3.5" />
             <span>Interactive Worldwide eDNA Network</span>
           </div>
-          <h3 className="font-display text-lg font-bold text-[#0B1F3A] mt-0.5">
+          <h3 className={`font-display text-lg font-bold mt-0.5 ${isDark ? 'text-[#F5F8FC]' : 'text-[#0B1F3A]'}`}>
             Global Government &amp; Biodiversity Monitoring Hubs
           </h3>
         </div>
-        <span className="text-xs font-mono text-slate-500">
+        <span className={`text-xs font-mono ${isDark ? 'text-[#A9B7C9]' : 'text-slate-500'}`}>
           Select a marker to inspect regional eDNA coverage
         </span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* World Map SVG */}
-        <div className="lg:col-span-8 relative rounded-xl overflow-hidden border border-slate-200 bg-[#0B1F3A]">
+        <div className={`lg:col-span-8 relative rounded-xl overflow-hidden border bg-[#061426] ${isDark ? 'border-white/15' : 'border-slate-200'}`}>
           <svg
             viewBox="0 0 1000 460"
             className="w-full h-auto block"
@@ -195,17 +201,33 @@ export function GlobalEdnaMap() {
         </div>
 
         {/* Selected Hub Details Card */}
-        <div className="lg:col-span-4 bg-[#F8FAF9] border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+        <div
+          className={`lg:col-span-4 rounded-xl p-5 border flex flex-col justify-between ${
+            isDark ? 'bg-[#061426]/90 border-white/10' : 'bg-[#F8FAF9] border-slate-200'
+          }`}
+        >
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold text-[#115E3B] bg-white border border-slate-200 px-2.5 py-1 rounded-full mb-3">
+            <div
+              className={`inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold border px-2.5 py-1 rounded-full mb-3 ${
+                isDark
+                  ? 'text-[#26C6A6] bg-[#0A1F3D] border-white/15'
+                  : 'text-[#115E3B] bg-white border-slate-200'
+              }`}
+            >
               <MapPin className="w-3 h-3" />
               <span>{selected.region}</span>
             </div>
-            <h4 className="font-display text-base font-bold text-[#0B1F3A]">{selected.name}</h4>
-            <div className="text-xs font-medium text-slate-600 mt-0.5">{selected.agency}</div>
-            <div className="text-xs font-mono text-slate-500 mt-2">{selected.location}</div>
-            <p className="text-xs text-slate-600 leading-relaxed mt-3 pt-3 border-t border-slate-200">
-              <span className="font-semibold text-slate-800">Focus:</span> {selected.scope}
+            <h4 className={`font-display text-base font-bold ${isDark ? 'text-[#F5F8FC]' : 'text-[#0B1F3A]'}`}>
+              {selected.name}
+            </h4>
+            <div className={`text-xs font-medium mt-0.5 ${isDark ? 'text-[#A9B7C9]' : 'text-slate-600'}`}>
+              {selected.agency}
+            </div>
+            <div className={`text-xs font-mono mt-2 ${isDark ? 'text-[#21D4FD]' : 'text-slate-500'}`}>
+              {selected.location}
+            </div>
+            <p className={`text-xs leading-relaxed mt-3 pt-3 border-t ${isDark ? 'text-[#A9B7C9] border-white/10' : 'text-slate-600 border-slate-200'}`}>
+              <span className={`font-semibold ${isDark ? 'text-[#F5F8FC]' : 'text-slate-800'}`}>Focus:</span> {selected.scope}
             </p>
           </div>
 
@@ -228,7 +250,11 @@ export function GlobalEdnaMap() {
                   onClick={() => setSelected(m)}
                   className={`px-2 py-1 text-[10px] font-mono rounded border transition-colors cursor-pointer ${
                     selected.id === m.id
-                      ? 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
+                      ? isDark
+                        ? 'bg-[#0877C9] text-white border-[#21D4FD]'
+                        : 'bg-[#0B1F3A] text-white border-[#0B1F3A]'
+                      : isDark
+                      ? 'bg-[#0A1F3D] text-[#A9B7C9] border-white/15 hover:border-[#21D4FD]/50'
                       : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
                   }`}
                 >

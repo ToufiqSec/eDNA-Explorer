@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, Dna, Loader2, X } from 'lucide-react';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface RegisterPageProps {
   onNavigate: (to: string) => void;
@@ -8,6 +10,7 @@ interface RegisterPageProps {
 
 export function RegisterPage({ onNavigate }: RegisterPageProps) {
   const { registerWithEmail, loginWithGoogle, authError, clearAuthError } = useAuth();
+  const { isDark } = useTheme();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -84,18 +87,27 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
   const displayError = localError || authError;
 
   return (
-    <div className="min-h-screen bg-[#F7FAF8] flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
+    <div
+      className={`min-h-screen flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 transition-colors ${
+        isDark ? 'bg-[#061426] text-[#F5F8FC]' : 'bg-[#F5F8FC] text-[#061426]'
+      }`}
+    >
       <div className="max-w-lg w-full mx-auto">
-        <button
-          type="button"
-          onClick={() => onNavigate('/')}
-          className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-[#115E3B] mb-6 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to eDNA Explorer</span>
-        </button>
+        <div className="flex items-center justify-between gap-4 mb-6">
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className={`inline-flex items-center gap-1.5 text-sm cursor-pointer ${
+              isDark ? 'text-[#A9B7C9] hover:text-[#21D4FD]' : 'text-slate-600 hover:text-[#0877C9]'
+            }`}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to eDNA Explorer</span>
+          </button>
+          <ThemeSwitcher />
+        </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-8">
+        <div className="bg-white text-slate-900 border border-slate-200 rounded-xl p-8 shadow-lg">
           <div className="flex items-center gap-2.5 mb-2">
             <Dna className="w-6 h-6 text-[#115E3B]" />
             <h1 className="font-display text-xl font-bold text-slate-900">
