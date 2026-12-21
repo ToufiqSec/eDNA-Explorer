@@ -30,7 +30,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { GOVT_EDNA_PORTALS } from '../data/govtEdnaPortals';
 import { apiRequest } from '../services/apiClient';
-import heroEdnaEcosystemImg from '../assets/images/hero_edna_ecosystem_v2.jpg';
+import heroEdnaEcosystemImg from '../assets/images/hero_edna_photoreal.jpg';
 import aboutFieldSamplingImg from '../assets/images/about_field_sampling_1795615833613.jpg';
 
 interface LandingPageProps {

@@ -1,62 +1,34 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ResilientImage } from './ResilientImage';
+import heroEdnaPhotoreal from '../assets/images/hero_edna_photoreal.jpg';
 
 interface EdnaCinematicStoryProps {
-  fallbackImageSrc: string;
+  fallbackImageSrc?: string;
 }
 
-interface WaterParticle {
-  baseX: number;
-  baseY: number;
-  phaseX: number;
-  phaseY: number;
-  radius: number;
-  depth: number;
-  hue: 'cyan' | 'teal' | 'blue';
-}
-
-interface FishSpec {
-  baseX: number;
-  baseY: number;
-  speed: number;
-  scale: number;
-  depth: number;
-  phase: number;
-  species: 'reef' | 'pelagic' | 'ray';
-}
-
-interface NetworkNode {
+interface CardSpeck {
   x: number;
   y: number;
-  z: number;
   r: number;
-  speciesIndex: number;
+  vy: number;
+  ph: number;
+  alpha: number;
 }
 
-const LOOP_MS = 28000;
-
-function clamp01(v: number): number {
-  return Math.max(0, Math.min(1, v));
+interface CardBubble {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  wobblePhase: number;
+  alpha: number;
 }
 
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const t = clamp01((x - edge0) / (edge1 - edge0));
-  return t * t * (3 - 2 * t);
-}
-
-function band(t: number, start: number, peakIn: number, peakOut: number, end: number): number {
-  if (t <= start || t >= end) return 0;
-  if (t < peakIn) return smoothstep(start, peakIn, t);
-  if (t <= peakOut) return 1;
-  return 1 - smoothstep(peakOut, end, t);
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-
-export function EdnaCinematicStory({ fallbackImageSrc }: EdnaCinematicStoryProps) {
+export function EdnaCinematicStory({ fallbackImageSrc = heroEdnaPhotoreal }: EdnaCinematicStoryProps) {
+  const photoRef = useRef<HTMLImageElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const turbRef = useRef<SVGFETurbulenceElement | null>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -71,39 +43,29 @@ export function EdnaCinematicStory({ fallbackImageSrc }: EdnaCinematicStoryProps
   useEffect(() => {
     if (prefersReducedMotion) return;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const photo = photoRef.current;
+    if (!canvas || !photo) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const particles: WaterParticle[] = Array.from({ length: 92 }, (_, i) => ({
-      baseX: ((i * 73 + 19) % 100) / 100,
-      baseY: ((i * 41 + 11) % 100) / 100,
-      phaseX: (i * 0.61) % (Math.PI * 2),
-      phaseY: (i * 0.97) % (Math.PI * 2),
-      radius: 1.1 + (i % 4) * 0.55,
-      depth: 0.35 + ((i * 17) % 65) / 100,
-      hue: i % 3 === 0 ? 'cyan' : i % 3 === 1 ? 'teal' : 'blue',
+    const specks: CardSpeck[] = Array.from({ length: 34 }, (_, i) => ({
+      x: ((i * 67 + 13) % 100) / 100,
+      y: ((i * 43 + 19) % 100) / 100,
+      r: 0.9 + (i % 3) * 0.55,
+      vy: 0.0003 + (i % 4) * 0.0001,
+      ph: i * 0.9,
+      alpha: 0.25 + (i % 4) * 0.12,
     }));
 
-    const fishes: FishSpec[] = [
-      { baseX: 0.16, baseY: 0.42, speed: 1, scale: 1.0, depth: 0.85, phase: 0.4, species: 'pelagic' },
-      { baseX: 0.68, baseY: 0.33, speed: 1, scale: 0.72, depth: 0.65, phase: 1.9, species: 'reef' },
-      { baseX: 0.78, baseY: 0.62, speed: 1, scale: 0.86, depth: 0.78, phase: 3.1, species: 'reef' },
-      { baseX: 0.36, baseY: 0.68, speed: 1, scale: 1.15, depth: 0.92, phase: 4.5, species: 'ray' },
-      { baseX: 0.48, baseY: 0.25, speed: 1, scale: 0.55, depth: 0.48, phase: 2.4, species: 'reef' },
-    ];
-
-    const networkNodes: NetworkNode[] = Array.from({ length: 20 }, (_, i) => {
-      const ring = i < 6 ? 0.14 : i < 13 ? 0.27 : 0.38;
-      const angle = (i / (i < 6 ? 6 : i < 13 ? 7 : 7)) * Math.PI * 2 + i * 0.35;
-      return {
-        x: Math.cos(angle) * ring,
-        y: Math.sin(angle) * ring * 0.65,
-        z: Math.sin(angle * 2 + i) * 0.4,
-        r: i < 6 ? 4.4 : 3.1,
-        speciesIndex: i % fishes.length,
-      };
-    });
+    const bubbles: CardBubble[] = Array.from({ length: 10 }, (_, i) => ({
+      x: ((i * 29 + 17) % 100) / 100,
+      y: ((i * 37 + 23) % 100) / 100,
+      vx: ((i % 3) - 1) * 0.00012,
+      vy: -(0.0007 + (i % 4) * 0.00025),
+      r: 2.2 + (i % 4) * 1.4,
+      wobblePhase: i * 1.1,
+      alpha: 0.55 + (i % 3) * 0.14,
+    }));
 
     const resize = () => {
       const parent = canvas.parentElement;
@@ -121,339 +83,104 @@ export function EdnaCinematicStory({ fallbackImageSrc }: EdnaCinematicStoryProps
     resize();
     window.addEventListener('resize', resize);
 
+    let mx = 0;
+    let my = 0;
+    let curX = 0;
+    let curY = 0;
+    let t = 0;
     let rafId = 0;
-    const startTime = performance.now();
 
-    const drawFish = (
-      cx: number,
-      cy: number,
-      scale: number,
-      tailWave: number,
-      species: FishSpec['species'],
-      alpha: number,
-      highlight: number
-    ) => {
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(scale, scale);
+    const onPointerMove = (e: PointerEvent) => {
+      mx = (e.clientX / window.innerWidth - 0.5) * 2;
+      my = (e.clientY / window.innerHeight - 0.5) * 2;
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-      const bodyColor =
-        highlight > 0.05
-          ? `rgba(33, 212, 253, ${0.28 + highlight * 0.52})`
-          : `rgba(12, 52, 92, ${0.65 * alpha})`;
+    const render = () => {
+      t += 0.016;
+      curX += (mx - curX) * 0.05;
+      curY += (my - curY) * 0.05;
 
-      if (highlight > 0.05) {
-        ctx.shadowColor = '#21D4FD';
-        ctx.shadowBlur = 16 * highlight;
+      // Subtle live SVG water refraction
+      if (turbRef.current) {
+        const bfX = 0.01 + Math.sin(t * 0.68) * 0.003;
+        const bfY = 0.024 + Math.cos(t * 0.54) * 0.006;
+        turbRef.current.setAttribute('baseFrequency', `${bfX.toFixed(4)} ${bfY.toFixed(4)}`);
       }
 
-      ctx.fillStyle = bodyColor;
-      ctx.strokeStyle =
-        highlight > 0.05
-          ? `rgba(165, 243, 252, ${0.35 + highlight * 0.65})`
-          : `rgba(56, 189, 248, ${0.22 * alpha})`;
-      ctx.lineWidth = 1.1;
+      // Smooth breathing zoom & parallax tilt
+      const zoom = 1.04 + Math.sin(t * 0.4) * 0.022;
+      const tx = -curX * 10 + Math.sin(t * 0.32) * 6;
+      const ty = -curY * 8 + Math.cos(t * 0.28) * 4;
+      photo.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${zoom})`;
 
-      if (species === 'ray') {
-        const flap = Math.sin(tailWave) * 4;
-        ctx.beginPath();
-        ctx.moveTo(26, 0);
-        ctx.quadraticCurveTo(4, -22 + flap, -16, -4);
-        ctx.lineTo(-34, tailWave * 0.9);
-        ctx.lineTo(-16, 4);
-        ctx.quadraticCurveTo(4, 22 - flap, 26, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      } else {
-        const len = species === 'pelagic' ? 28 : 19;
-        const height = species === 'pelagic' ? 9 : 7.5;
-        const wag = Math.sin(tailWave) * 4.5;
-        ctx.beginPath();
-        ctx.moveTo(len, 0);
-        ctx.bezierCurveTo(len * 0.45, -height, -len * 0.35, -height * 0.8, -len * 0.85, wag * 0.35);
-        ctx.lineTo(-len * 1.25, -height * 0.65 + wag);
-        ctx.lineTo(-len * 1.05, wag * 0.5);
-        ctx.lineTo(-len * 1.25, height * 0.65 + wag);
-        ctx.lineTo(-len * 0.85, wag * 0.35);
-        ctx.bezierCurveTo(-len * 0.35, height * 0.8, len * 0.45, height, len, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      ctx.restore();
-    };
-
-    const drawKelp = (w: number, h: number, cycle: number, alpha: number) => {
-      if (alpha <= 0.02) return;
-      ctx.save();
-      const fronds = [0.06, 0.11, 0.15, 0.84, 0.89, 0.94];
-      fronds.forEach((fx, idx) => {
-        const baseX = w * fx;
-        const frondH = h * (0.34 + (idx % 3) * 0.1);
-        const sway = Math.sin(cycle * 2 + idx * 1.2) * 14;
-        ctx.beginPath();
-        ctx.moveTo(baseX, h + 10);
-        ctx.bezierCurveTo(
-          baseX + sway * 0.5,
-          h - frondH * 0.4,
-          baseX - sway * 0.7,
-          h - frondH * 0.75,
-          baseX + sway,
-          h - frondH
-        );
-        ctx.strokeStyle = `rgba(20, 148, 138, ${0.28 * alpha})`;
-        ctx.lineWidth = 4 - (idx % 2);
-        ctx.lineCap = 'round';
-        ctx.stroke();
-      });
-      ctx.restore();
-    };
-
-    const render = (now: number) => {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
-      if (w === 0 || h === 0) {
-        rafId = requestAnimationFrame(render);
-        return;
-      }
+      if (w > 0 && h > 0) {
+        ctx.clearRect(0, 0, w, h);
 
-      const t = ((now - startTime) % LOOP_MS) / LOOP_MS;
-      const cycle = t * Math.PI * 2;
-
-      // Smooth continuous narrative weights across the 6 scenes
-      const traceGlow = band(t, 0.13, 0.25, 0.86, 0.98);
-      const helixWeight = band(t, 0.26, 0.40, 0.62, 0.76);
-      const networkWeight = band(t, 0.50, 0.62, 0.82, 0.92);
-      const bioReveal = band(t, 0.68, 0.76, 0.88, 0.96);
-      const ecoAlpha = clamp01(1 - helixWeight * 0.78 - networkWeight * 0.45 + bioReveal * 0.55);
-
-      // Continuous virtual camera dolly (seamless loop: t=0 matches t=1)
-      const zoomMacro = band(t, 0.16, 0.36, 0.76, 0.96);
-      const camZoom = 1 + zoomMacro * 0.48;
-      const camDriftX = Math.sin(cycle) * 10;
-      const camDriftY = Math.cos(cycle) * 6;
-
-      // 1. Deep oceanic gradient backdrop
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#09345A');
-      bg.addColorStop(0.42, '#061F3E');
-      bg.addColorStop(1, '#030E20');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.save();
-      ctx.translate(w / 2 + camDriftX, h / 2 + camDriftY);
-      ctx.scale(camZoom, camZoom);
-      ctx.translate(-w / 2, -h / 2);
-
-      // 2. Volumetric underwater sunlight rays (Scene 1 & Scene 6 continuity)
-      if (ecoAlpha > 0.02) {
-        for (let r = 0; r < 5; r++) {
-          const rayX = w * (0.14 + r * 0.19) + Math.sin(cycle + r) * 18;
-          const rayGrad = ctx.createLinearGradient(rayX, 0, rayX + 70, h * 0.88);
-          rayGrad.addColorStop(0, `rgba(125, 227, 255, ${0.14 * ecoAlpha})`);
-          rayGrad.addColorStop(0.55, `rgba(38, 198, 166, ${0.05 * ecoAlpha})`);
-          rayGrad.addColorStop(1, 'rgba(6, 20, 38, 0)');
-          ctx.fillStyle = rayGrad;
-          ctx.beginPath();
-          ctx.moveTo(rayX - 24, 0);
-          ctx.lineTo(rayX + 36, 0);
-          ctx.lineTo(rayX + 125, h * 0.92);
-          ctx.lineTo(rayX - 15, h * 0.92);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-
-      // 3. Distant reef floor silhouette & swaying kelp
-      if (ecoAlpha > 0.02) {
-        ctx.fillStyle = `rgba(4, 18, 36, ${0.75 * ecoAlpha})`;
+        // Volumetric sunbeam shimmer from upper-right
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const sunX = w * 0.72;
+        const rayGrad = ctx.createLinearGradient(sunX, 0, sunX - w * 0.22, h);
+        const pulse = 0.75 + 0.25 * Math.sin(t * 0.9);
+        rayGrad.addColorStop(0, `rgba(180, 248, 255, ${0.14 * pulse})`);
+        rayGrad.addColorStop(0.45, `rgba(38, 198, 166, ${0.06 * pulse})`);
+        rayGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = rayGrad;
         ctx.beginPath();
-        ctx.moveTo(0, h);
-        ctx.lineTo(0, h * 0.84);
-        ctx.quadraticCurveTo(w * 0.25, h * 0.76, w * 0.5, h * 0.85);
-        ctx.quadraticCurveTo(w * 0.78, h * 0.92, w, h * 0.8);
-        ctx.lineTo(w, h);
+        ctx.moveTo(sunX - w * 0.12, 0);
+        ctx.lineTo(sunX + w * 0.16, 0);
+        ctx.lineTo(sunX - w * 0.08, h);
+        ctx.lineTo(sunX - w * 0.48, h);
         ctx.closePath();
         ctx.fill();
-        drawKelp(w, h, cycle, ecoAlpha);
-      }
+        ctx.restore();
 
-      // 4. Swimming aquatic organisms (Scene 1 baseline + Scene 5 bioluminescent reveal)
-      const organismVisibility = clamp01(ecoAlpha + bioReveal * 0.85);
-      if (organismVisibility > 0.03) {
-        fishes.forEach((f, idx) => {
-          const px = ((f.baseX + t * 0.35 + Math.sin(cycle + f.phase) * 0.03) % 1.24 - 0.12) * w;
-          const py = f.baseY * h + Math.sin(cycle * 2 + f.phase) * 10;
-          const tail = cycle * 6 + f.phase;
-          const highlight = bioReveal * (0.65 + 0.35 * Math.sin(cycle * 3 + idx));
-          drawFish(px, py, f.scale, tail, f.species, organismVisibility, clamp01(highlight));
-        });
-      }
-
-      // 5. DNA Double Helix & Particle-to-Helix Transformation (Scenes 2 -> 3 -> 4)
-      const helixLen = Math.min(w * 0.78, 520);
-      const amplitude = Math.min(h * 0.18, 56);
-      const rungCount = 22;
-      const helixSpin = cycle * 2.2;
-
-      const helixTargets: Array<{ x: number; y: number; depth: number; strand: 0 | 1 }> = [];
-      for (let i = 0; i < rungCount; i++) {
-        const u = i / (rungCount - 1);
-        const lx = (u - 0.5) * helixLen;
-        const angle = u * Math.PI * 3.8 + helixSpin;
-        const ly1 = Math.sin(angle) * amplitude;
-        const ly2 = Math.sin(angle + Math.PI) * amplitude;
-        const d1 = Math.cos(angle);
-        const d2 = Math.cos(angle + Math.PI);
-
-        // Rotate helix slightly (-16 deg) for cinematic composition
-        const tilt = -0.28;
-        const cosT = Math.cos(tilt);
-        const sinT = Math.sin(tilt);
-
-        helixTargets.push({
-          x: w / 2 + lx * cosT - ly1 * sinT,
-          y: h / 2 + lx * sinT + ly1 * cosT,
-          depth: d1,
-          strand: 0,
-        });
-        helixTargets.push({
-          x: w / 2 + lx * cosT - ly2 * sinT,
-          y: h / 2 + lx * sinT + ly2 * cosT,
-          depth: d2,
-          strand: 1,
-        });
-      }
-
-      // Draw DNA base-pair bridges & glowing backbones as particles converge
-      if (helixWeight > 0.03) {
-        for (let i = 0; i < rungCount; i++) {
-          const a = helixTargets[i * 2];
-          const b = helixTargets[i * 2 + 1];
+        // Luminous marine snow / eDNA specks
+        for (const s of specks) {
+          s.y = (s.y - s.vy + 1) % 1;
+          const px = s.x * w + Math.sin(t * 0.9 + s.ph) * 6;
+          const py = s.y * h;
+          const glow = 0.55 + 0.45 * Math.sin(t * 2 + s.ph);
           ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = i % 2 === 0 ? '#26C6A6' : '#21D4FD';
-          ctx.globalAlpha = helixWeight * (0.28 + Math.abs(a.depth) * 0.42);
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-        }
-
-        // Backbone Strand A & B
-        for (let strand = 0; strand < 2; strand++) {
-          ctx.beginPath();
-          for (let i = 0; i < rungCount; i++) {
-            const pt = helixTargets[i * 2 + strand];
-            if (i === 0) ctx.moveTo(pt.x, pt.y);
-            else ctx.lineTo(pt.x, pt.y);
-          }
-          ctx.strokeStyle = strand === 0 ? '#21D4FD' : '#0877C9';
-          ctx.globalAlpha = helixWeight * 0.78;
-          ctx.lineWidth = 2.6;
-          ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-      }
-
-      // 6. Genetic Analysis Network & Biodiversity Illumination (Scenes 4 -> 5)
-      if (networkWeight > 0.02) {
-        const projectedNodes = networkNodes.map((n, idx) => {
-          const rot = cycle * 0.5;
-          const rx = n.x * Math.cos(rot) - n.z * Math.sin(rot) * 0.25;
-          const ry = n.y + Math.sin(cycle * 2 + idx) * 0.015;
-          return {
-            x: w / 2 + rx * w * 0.85,
-            y: h / 2 + ry * h * 0.85,
-            r: n.r,
-            speciesIndex: n.speciesIndex,
-          };
-        });
-
-        // Interconnected genetic pathways
-        for (let i = 0; i < projectedNodes.length; i++) {
-          const a = projectedNodes[i];
-          const b = projectedNodes[(i + 1) % projectedNodes.length];
-          const c = projectedNodes[(i + 6) % projectedNodes.length];
-          [b, c].forEach((target) => {
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(target.x, target.y);
-            ctx.strokeStyle = 'rgba(33, 212, 253, 0.35)';
-            ctx.globalAlpha = networkWeight * 0.65;
-            ctx.lineWidth = 1.1;
-            ctx.stroke();
-          });
-        }
-
-        // In Scene 5, project luminous pathways toward each swimming organism
-        if (bioReveal > 0.03) {
-          projectedNodes.slice(0, fishes.length).forEach((node, idx) => {
-            const f = fishes[idx];
-            const fx = ((f.baseX + t * 0.35 + Math.sin(cycle + f.phase) * 0.03) % 1.24 - 0.12) * w;
-            const fy = f.baseY * h + Math.sin(cycle * 2 + f.phase) * 10;
-            ctx.beginPath();
-            ctx.moveTo(node.x, node.y);
-            ctx.quadraticCurveTo((node.x + fx) / 2, (node.y + fy) / 2 - 24, fx, fy);
-            ctx.strokeStyle = '#26C6A6';
-            ctx.globalAlpha = bioReveal * 0.55;
-            ctx.lineWidth = 1.3;
-            ctx.setLineDash([5, 5]);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          });
-        }
-
-        // Network nodes
-        projectedNodes.forEach((node, idx) => {
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
-          ctx.fillStyle = idx % 2 === 0 ? '#21D4FD' : '#26C6A6';
-          ctx.globalAlpha = networkWeight * 0.9;
-          ctx.fill();
-        });
-        ctx.globalAlpha = 1;
-      }
-
-      // 7. Continuous Particle System (Marine Snow -> Glowing eDNA -> Helix Assembly -> Dispersal)
-      particles.forEach((p, idx) => {
-        const floatX = ((p.baseX + Math.sin(cycle + p.phaseX) * 0.035 + 1) % 1) * w;
-        const floatY = ((p.baseY + Math.cos(cycle + p.phaseY) * 0.04 + 1) % 1) * h;
-
-        let px = floatX;
-        let py = floatY;
-        let pr = p.radius;
-
-        if (idx < helixTargets.length && helixWeight > 0.001) {
-          const target = helixTargets[idx];
-          px = lerp(floatX, target.x, helixWeight);
-          py = lerp(floatY, target.y, helixWeight);
-          pr = lerp(p.radius, 3.3 + target.depth * 1.4, helixWeight);
-        }
-
-        // Subtle molecular trace glow in Scene 2+
-        if (traceGlow > 0.05 && idx % 2 === 0) {
-          ctx.beginPath();
-          ctx.arc(px, py, pr * 2.8, 0, Math.PI * 2);
-          ctx.fillStyle =
-            p.hue === 'cyan'
-              ? `rgba(33, 212, 253, ${0.14 * traceGlow})`
-              : `rgba(38, 198, 166, ${0.12 * traceGlow})`;
+          ctx.arc(px, py, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = '#D8FBFF';
+          ctx.globalAlpha = s.alpha * glow;
           ctx.fill();
         }
 
-        ctx.beginPath();
-        ctx.arc(px, py, Math.max(1, pr), 0, Math.PI * 2);
-        ctx.fillStyle =
-          p.hue === 'cyan' ? '#21D4FD' : p.hue === 'teal' ? '#26C6A6' : '#7DD3FC';
-        ctx.globalAlpha = clamp01(0.28 + traceGlow * 0.55) * p.depth;
-        ctx.fill();
-      });
+        // Glossy 3D rising micro-bubbles
+        for (const b of bubbles) {
+          b.y = (b.y + b.vy + 1) % 1;
+          b.x = (b.x + b.vx + 1) % 1;
+          const bx = b.x * w + Math.sin(t * 2.4 + b.wobblePhase) * 4;
+          const by = b.y * h;
+          const r = b.r;
 
-      ctx.globalAlpha = 1;
-      ctx.restore();
+          ctx.save();
+          ctx.translate(bx, by);
+          const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+          grad.addColorStop(0, `rgba(235, 252, 255, ${b.alpha * 0.22})`);
+          grad.addColorStop(0.75, `rgba(94, 234, 212, ${b.alpha * 0.14})`);
+          grad.addColorStop(1, `rgba(210, 252, 255, ${b.alpha * 0.65})`);
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(170, 248, 252, ${b.alpha * 0.55})`;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(-r * 0.32, -r * 0.32, Math.max(0.7, r * 0.24), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${b.alpha * 0.9})`;
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
 
       rafId = requestAnimationFrame(render);
     };
@@ -462,6 +189,7 @@ export function EdnaCinematicStory({ fallbackImageSrc }: EdnaCinematicStoryProps
 
     return () => {
       window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onPointerMove);
       cancelAnimationFrame(rafId);
     };
   }, [prefersReducedMotion]);
@@ -470,7 +198,7 @@ export function EdnaCinematicStory({ fallbackImageSrc }: EdnaCinematicStoryProps
     return (
       <ResilientImage
         src={fallbackImageSrc}
-        alt="Underwater ecosystem showing environmental DNA sampling and molecular strands"
+        alt="Photorealistic underwater kelp ecosystem with sunlight rays, reef fish, and bioluminescent eDNA strands"
         fallbackTitle="Environmental DNA Ecosystem Visualization"
         className="w-full h-full object-cover"
       />
@@ -479,11 +207,46 @@ export function EdnaCinematicStory({ fallbackImageSrc }: EdnaCinematicStoryProps
 
   return (
     <div
-      className="relative w-full h-full min-h-[300px] sm:min-h-[340px] bg-[#030E20]"
+      className="relative w-full h-full min-h-[300px] sm:min-h-[340px] overflow-hidden bg-[#030E20]"
       role="img"
-      aria-label="Continuous 6-scene underwater environmental DNA storytelling sequence"
+      aria-label="Photorealistic underwater environmental DNA ecosystem with animated light rays, bubbles, and molecular currents"
     >
-      <canvas ref={canvasRef} className="block w-full h-full" />
+      <svg className="absolute w-0 h-0" aria-hidden="true">
+        <defs>
+          <filter id="edna-card-wave" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence
+              ref={turbRef}
+              type="fractalNoise"
+              baseFrequency="0.010 0.024"
+              numOctaves="2"
+              seed="11"
+              result="noise"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="noise"
+              scale="8"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
+
+      <img
+        ref={photoRef}
+        src={heroEdnaPhotoreal}
+        alt="Photorealistic underwater kelp ecosystem with sunlight rays, reef fish, and bioluminescent eDNA strands"
+        className="absolute max-w-none object-cover will-change-transform"
+        style={{
+          left: '-4%',
+          top: '-4%',
+          width: '108%',
+          height: '108%',
+          filter: 'url(#edna-card-wave)',
+        }}
+      />
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 block w-full h-full" />
     </div>
   );
 }
