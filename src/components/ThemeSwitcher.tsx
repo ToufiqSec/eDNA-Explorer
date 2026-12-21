@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Moon, Palette, Sun } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { THEME_PRESETS, useTheme } from '../contexts/ThemeContext';
@@ -6,9 +6,28 @@ import { THEME_PRESETS, useTheme } from '../contexts/ThemeContext';
 export function ThemeSwitcher({ showDensity = false }: { showDensity?: boolean }) {
   const { isDark, toggleMode, preset, setPresetId, compactMode, setCompactMode } = useTheme();
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const handlePointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [open]);
 
   return (
-    <div className="flex items-center gap-1.5 relative">
+    <div ref={containerRef} className="flex items-center gap-1.5 relative">
       <button
         type="button"
         onClick={toggleMode}

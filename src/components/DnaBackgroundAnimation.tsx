@@ -60,7 +60,13 @@ export function DnaBackgroundAnimation() {
     };
 
     resize();
-    window.addEventListener('resize', resize);
+    const handleResize = () => {
+      resize();
+      if (reducedMotion) {
+        drawFrame();
+      }
+    };
+    window.addEventListener('resize', handleResize);
 
     const strandPrimary = '#0877C9'; // Ocean Blue
     const strandCyan = '#21D4FD'; // Electric Cyan
@@ -219,7 +225,7 @@ export function DnaBackgroundAnimation() {
     tick();
 
     return () => {
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', handleResize);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [isDark]);

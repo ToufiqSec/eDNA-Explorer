@@ -9,7 +9,6 @@ import {
   Database,
   Dna,
   ExternalLink,
-  FileText,
   Globe2,
   Layers,
   Menu,
@@ -30,6 +29,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { GOVT_EDNA_PORTALS } from '../data/govtEdnaPortals';
 import { apiRequest } from '../services/apiClient';
+import heroEdnaEcosystemImg from '../assets/images/hero_edna_ecosystem_v2.jpg';
+import aboutFieldSamplingImg from '../assets/images/about_field_sampling_1795615833613.jpg';
 
 interface LandingPageProps {
   onNavigate: (to: string) => void;
@@ -766,7 +767,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 }`}
               >
                 <ResilientImage
-                  src="/src/assets/images/hero_edna_ecosystem_v2.jpg"
+                  src={heroEdnaEcosystemImg}
                   alt="Clear river and forest ecosystem cross-section showing environmental DNA sampling and glowing DNA strands"
                   fallbackTitle="Environmental DNA Ecosystem Visualization"
                   className="w-full h-full object-cover"
@@ -921,7 +922,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 }`}
               >
                 <ResilientImage
-                  src="/src/assets/images/about_field_sampling_1795615833613.jpg"
+                  src={aboutFieldSamplingImg}
                   alt="Environmental biologist collecting river water eDNA filtration sample in forest watershed"
                   fallbackTitle="Field eDNA Water Filtration"
                   loading="lazy"
