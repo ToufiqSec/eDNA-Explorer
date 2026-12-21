@@ -3,7 +3,8 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import { userProfiles } from '../../db/schema.ts';
 
-const BOOTSTRAPPED_ADMIN_EMAIL = 'toufiq2006ahmed@gmail.com';
+const BOOTSTRAPPED_ADMIN_EMAIL =
+  process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase() || '';
 
 const SUPABASE_URL = (
   process.env.SUPABASE_URL ||
@@ -97,6 +98,7 @@ export async function syncOrFetchProfile(
   const uid = decoded.uid;
   const email = decoded.email || `${uid}@users.edna-explorer.local`;
   const isBootstrappedAdmin =
+    Boolean(BOOTSTRAPPED_ADMIN_EMAIL) &&
     decoded.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL &&
     decoded.email_verified === true;
 
@@ -198,6 +200,7 @@ export const requireAdmin = (
   }
 
   const isBootstrappedAdmin =
+    Boolean(BOOTSTRAPPED_ADMIN_EMAIL) &&
     req.user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL &&
     req.user.email_verified === true;
 

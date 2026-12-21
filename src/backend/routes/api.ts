@@ -31,9 +31,15 @@ import {
   validateMarkerDatabaseCompatibility,
 } from '../services/taxonomyMatcher.ts';
 import {
+  deleteFromSupabaseStorage,
+  downloadFromSupabaseStorage,
   getSupabaseIntegrationStatus,
   mirrorFileToSupabaseStorage,
 } from '../../integrations/supabase/client.ts';
+
+function sanitizeDownloadFilename(name: string): string {
+  return path.basename(name).replace(/["\r\n\\]/g, '_') || 'dataset.fasta';
+}
 
 const STORAGE_ROOT = process.env.VERCEL
   ? path.resolve(os.tmpdir(), 'edna-storage')
@@ -247,6 +253,7 @@ apiRouter.delete('/profile', requireAuth, async (req: AuthRequest, res: Response
         } catch {
           // Ignore missing files on cleanup
         }
+        await deleteFromSupabaseStorage('edna-datasets', `${uid}/${ds.filePath}`).catch(() => {});
       }
     }
 
@@ -469,13 +476,22 @@ apiRouter.post(
       const safePath = resolveSafeUploadPath(storedFilename);
       await fs.writeFile(safePath, file.buffer);
 
-      // Optional Supabase Storage mirror if configured
-      await mirrorFileToSupabaseStorage(
-        'edna-datasets',
-        `${req.user!.uid}/${storedFilename}`,
-        file.buffer,
-        file.mimetype || 'text/plain'
-      );
+      const storageObjectPath = `${req.user!.uid}/${storedFilename}`;
+      const supaStatus = getSupabaseIntegrationStatus();
+      if (supaStatus.configured) {
+        const storageRes = await mirrorFileToSupabaseStorage(
+          'edna-datasets',
+          storageObjectPath,
+          file.buffer,
+          file.mimetype || 'text/plain'
+        );
+        if (!storageRes.mirrored) {
+          await fs.unlink(safePath).catch(() => {});
+          return res.status(502).json({
+            error: storageRes.error || 'Failed to persist dataset file to Supabase Storage.',
+          });
+        }
+      }
 
       const datasetRow = await db
         .transaction(async (tx) => {
@@ -519,6 +535,9 @@ apiRouter.post(
         })
         .catch(async (dbErr) => {
           await fs.unlink(safePath).catch(() => {});
+          if (supaStatus.configured) {
+            await deleteFromSupabaseStorage('edna-datasets', storageObjectPath).catch(() => {});
+          }
           throw dbErr;
         });
 
@@ -563,18 +582,29 @@ apiRouter.get('/datasets/:id/download', requireAuth, async (req: AuthRequest, re
 
     if (ds.isDemo && ds.filePath.startsWith('demo://')) {
       const demo = getDemoSimulatedDatasetContent();
-      res.setHeader('Content-Disposition', `attachment; filename="${ds.fileName}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${sanitizeDownloadFilename(ds.fileName)}"`);
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       return res.send(demo.fastaText);
     }
 
+    const safeName = sanitizeDownloadFilename(ds.fileName);
     const safePath = resolveSafeUploadPath(ds.filePath);
     try {
       const content = await fs.readFile(safePath);
-      res.setHeader('Content-Disposition', `attachment; filename="${path.basename(ds.fileName)}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
       res.setHeader('Content-Type', 'application/octet-stream');
       return res.send(content);
     } catch {
+      const remoteBuffer = await downloadFromSupabaseStorage(
+        'edna-datasets',
+        `${ds.userId}/${ds.filePath}`
+      );
+      if (remoteBuffer) {
+        res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+        res.setHeader('Content-Type', 'application/octet-stream');
+        return res.send(remoteBuffer);
+      }
+
       // Ephemeral serverless storage (/tmp) may be cleared across cold starts; reconstruct from DB
       const seqs = await db
         .select()
@@ -588,9 +618,9 @@ apiRouter.get('/datasets/:id/download', requireAuth, async (req: AuthRequest, re
       const fastaFallback = seqs
         .map((s) => `>${s.sequenceIdentifier}\n${s.sequenceData}`)
         .join('\n');
-      const downloadName = ds.fileName.endsWith('.fasta') || ds.fileName.endsWith('.fa')
-        ? path.basename(ds.fileName)
-        : `${path.basename(ds.fileName)}.fasta`;
+      const downloadName = safeName.endsWith('.fasta') || safeName.endsWith('.fa')
+        ? safeName
+        : `${safeName}.fasta`;
       res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       return res.send(fastaFallback);
@@ -626,6 +656,7 @@ apiRouter.delete('/datasets/:id', requireAuth, async (req: AuthRequest, res: Res
       } catch {
         // File already removed
       }
+      await deleteFromSupabaseStorage('edna-datasets', `${ds.userId}/${ds.filePath}`).catch(() => {});
     }
 
     await db.delete(datasets).where(eq(datasets.id, id));
@@ -1477,6 +1508,10 @@ apiRouter.delete('/admin/datasets/:id', requireAuth, requireAdmin, async (req: A
       } catch {
         // Ignore missing file
       }
+      await deleteFromSupabaseStorage(
+        'edna-datasets',
+        `${existing[0].userId}/${existing[0].filePath}`
+      ).catch(() => {});
     }
 
     await db.delete(datasets).where(eq(datasets.id, id));

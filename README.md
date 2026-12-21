@@ -1,54 +1,75 @@
 # eDNA Explorer
 
-**Explore biodiversity through environmental DNA.**
+**Identifying Taxonomy and Assessing Biodiversity from Environmental DNA Datasets.**
 
-eDNA Explorer helps researchers turn environmental DNA (eDNA) datasets into taxonomic and biodiversity insights. It supports sequence quality checks, marker-aware reference matching, biodiversity metrics, interactive visualizations, and research report exports.
+**Live Production Deployment:** [https://college-project-bice.vercel.app/](https://college-project-bice.vercel.app/)  
+**Repository:** [https://github.com/ToufiqSec/eDNA-Explorer](https://github.com/ToufiqSec/eDNA-Explorer)
 
-**Live demo:** [Open eDNA Explorer](https://untitled-9524-332426757527.asia-south1.run.app)
+---
 
-## Overview
+## Architecture Overview
 
-Environmental DNA can reveal organisms in aquatic, soil, sediment, and airborne samples without disturbing the habitat. eDNA Explorer provides a guided workflow for validating sequence data, identifying potential organisms, comparing biodiversity across samples, and preparing reports.
+eDNA Explorer is a full-stack scientific platform built with a React + Vite frontend, an Express API backend (deployed via Vercel Serverless Functions at `api/index.ts`), Drizzle ORM + PostgreSQL on Supabase, Supabase Auth (Email/Password + Google OAuth), and Supabase Storage for persistent dataset persistence.
 
-The platform is intended for ecologists, conservation teams, and biology students working with environmental sequence datasets.
+- **Frontend:** React 19, TypeScript, Tailwind CSS v4, Motion (`motion/react`), Recharts, jsPDF, Lucide Icons
+- **Backend:** Express.js (`src/backend/routes/api.ts`), Multer memory upload (30 MB cap), per-user/IP rate limiting
+- **Database:** PostgreSQL with Drizzle ORM (`src/db/schema.ts`, `src/db/index.ts`)
+- **Authentication:** Supabase Auth (`@supabase/supabase-js`) with server-side Bearer token verification (`src/backend/middleware/auth.ts`) and RBAC (`USER` / `ADMIN`)
+- **Object Storage:** Supabase Storage REST API (`edna-datasets` & `edna-reports` buckets in `src/integrations/supabase/client.ts`)
+- **Scientific Pipeline:**
+  - Strict FASTA, FASTQ, CSV, and TSV validation (`src/backend/services/sequenceParser.ts`)
+  - Marker-compatible reference routing (COI → BOLD/NCBI, 16S/18S → SILVA/NCBI, ITS → UNITE/NCBI) and live NCBI `blastn` probing (`src/backend/services/taxonomyMatcher.ts`)
+  - Alpha-diversity indices: Species Richness ($S$), Shannon ($H'$), Simpson ($1 - D$), and Pielou Evenness ($J'$) (`src/backend/services/biodiversityCalc.ts`)
+  - Optional Gemini AI ecological interpretation grounded strictly on verified payload metrics (`src/backend/services/geminiService.ts`)
 
-## Features
+---
 
-- **Dataset upload:** Submit FASTA, FASTQ, CSV, or TSV files with sample location, collection date, environmental source, and DNA marker information.
-- **Sequence quality checks:** Validate nucleotide characters, profile GC content and ambiguous bases, and apply Phred quality scoring and filtering.
-- **Taxonomic classification:** Review an eight-rank hierarchy from Domain to Species, with uncertainty kept visible when a match supports only a genus-level assignment.
-- **Marker-aware species matching:** Match sequences against compatible reference repositories and review sequence identity, query coverage, E-values, confidence status, and accession details.
-- **Biodiversity assessment:** Calculate Species Richness, Shannon Diversity, Simpson Index, and Pielou Evenness across samples, sites, and habitats.
-- **Interactive visualizations:** Explore taxonomic hierarchies, species distributions, taxonomic composition, and multi-sample diversity comparisons.
-- **Scientific reports:** Export PDF and CSV reports containing sequence metrics and ecological interpretation.
-- **AI-assisted synthesis:** Use Gemini-assisted interpretation to summarize verified analysis outputs. Species assignments and accession records come from the matching workflow.
-- **Researcher accounts:** Create an account or sign in with email and password or Google. Password recovery is available from the sign-in page.
-- **Research collaboration:** Contact the eDNA Explorer team about marker compatibility, institutional onboarding, and reporting workflows.
+## Local Installation
 
-## Supported markers and reference sources
+```bash
+npm install
+cp .env.example .env
+# Fill in DATABASE_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, SUPABASE_URL, and SUPABASE_SERVICE_ROLE_KEY
+npm run dev
+```
 
-| DNA marker | Reference source shown on the site |
-| --- | --- |
-| COI | BOLD Systems |
-| 16S and 18S | SILVA |
-| ITS | UNITE |
-| Compatible queries | NCBI BLAST |
+---
 
-## Analysis workflow
+## Environment Variables
 
-1. Upload a sequence dataset and provide sample metadata.
-2. Validate sequence integrity and review quality metrics.
-3. Match sequences against marker-compatible reference sources.
-4. Inspect organism matches, alignment metrics, and confidence.
-5. Compare biodiversity metrics across samples and habitats.
-6. Generate and export a PDF or CSV report.
+Configure these in `.env` locally and in **Vercel → Project Settings → Environment Variables** for production (never commit real secrets):
 
-## Data and interpretation
+| Variable | Scope | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Server | PostgreSQL connection string (Supabase pooler URL) |
+| `VITE_SUPABASE_URL` | Client & Server | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Client & Server | Supabase publishable/anon key |
+| `SUPABASE_URL` | Server | Supabase project URL for Storage & Auth |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server only | Required for persistent Supabase Storage (`edna-datasets`) and account deletion |
+| `ADMIN_BOOTSTRAP_EMAIL` | Server only | Optional verified email to auto-elevate to `ADMIN` |
+| `GEMINI_API_KEY` | Server only | Optional Google Gemini API key for report summaries |
+| `NCBI_CONTACT_EMAIL` | Server only | Contact email sent with NCBI BLAST queries |
 
-The site describes authenticated, per-user researcher data and token verification. It also distinguishes simulated demonstration datasets from real laboratory uploads.
+---
 
-Taxonomic uncertainty is kept explicit: pending and genus-level matches remain labeled as uncertain. AI-assisted ecological interpretation is intended to explain verified analysis results rather than create species assignments or accession records.
+## Database & Supabase Storage Setup
 
-## Getting started
+1. **Database Schema:** Run `database/supabase_migration.sql` (or `npx drizzle-kit push`) against your Supabase PostgreSQL instance.
+2. **Supabase Storage Buckets:** Create private bucket `edna-datasets` (and optionally `edna-reports`) in Supabase Storage. The backend accesses them via `SUPABASE_SERVICE_ROLE_KEY` scoped by `${user.uid}/${storedFilename}` so users can only access their own files.
 
-Visit the [live demo](https://untitled-9524-332426757527.asia-south1.run.app) and choose **Start Analysis** to create a researcher account. Existing users can choose **Login** to access their datasets and reports.
+---
+
+## Testing & Build Verification
+
+```bash
+npm run lint     # TypeScript type-checking (tsc --noEmit)
+npm run build    # Vite production bundle
+```
+
+---
+
+## Deployment (Vercel)
+
+1. Push approved changes to `main` on GitHub (`git push origin main`).
+2. Vercel automatically builds using `vercel.json` (`/api/(.*)` → `/api/index`, SPA fallback → `/index.html`).
+3. Verify `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` are configured in Vercel Environment Variables.

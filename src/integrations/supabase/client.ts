@@ -1,9 +1,6 @@
 /**
- * Optional external Supabase integration interface.
- * In AI Studio runtime, PostgreSQL is served directly via Cloud SQL (src/db/index.ts),
- * and datasets/reports are stored in confined server-side storage directories.
- * When SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are configured on the server,
- * this module provides the REST integration interface for Supabase Storage mirroring.
+ * Server-side Supabase Storage REST integration for persistent eDNA datasets and reports.
+ * Requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in server environment variables.
  */
 
 export interface SupabaseConfigStatus {
@@ -12,12 +9,29 @@ export interface SupabaseConfigStatus {
   storageBuckets: string[];
 }
 
-export function getSupabaseIntegrationStatus(): SupabaseConfigStatus {
-  const url = process.env.SUPABASE_URL?.trim() || null;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || null;
+function getSupabaseCredentials(): { cleanUrl: string; serviceKey: string } | null {
+  const url = process.env.SUPABASE_URL?.trim() || process.env.VITE_SUPABASE_URL?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !serviceKey) return null;
   return {
-    configured: Boolean(url && serviceKey),
-    url,
+    cleanUrl: url.replace(/\/+$/, ''),
+    serviceKey,
+  };
+}
+
+function encodeStoragePath(objectPath: string): string {
+  return objectPath
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+}
+
+export function getSupabaseIntegrationStatus(): SupabaseConfigStatus {
+  const creds = getSupabaseCredentials();
+  return {
+    configured: Boolean(creds),
+    url: creds?.cleanUrl || null,
     storageBuckets: ['edna-datasets', 'edna-reports'],
   };
 }
@@ -27,29 +41,89 @@ export async function mirrorFileToSupabaseStorage(
   objectPath: string,
   content: Buffer,
   contentType: string
-): Promise<{ mirrored: boolean; path: string }> {
-  const url = process.env.SUPABASE_URL?.trim();
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-
-  if (!url || !serviceKey) {
-    return { mirrored: false, path: objectPath };
+): Promise<{ mirrored: boolean; path: string; error?: string }> {
+  const creds = getSupabaseCredentials();
+  if (!creds) {
+    return { mirrored: false, path: objectPath, error: 'Supabase Storage credentials not configured.' };
   }
 
   try {
-    const cleanUrl = url.replace(/\/+$/, '');
-    const targetUrl = `${cleanUrl}/storage/v1/object/${bucket}/${encodeURIComponent(objectPath)}`;
+    const encodedPath = encodeStoragePath(objectPath);
+    const targetUrl = `${creds.cleanUrl}/storage/v1/object/${bucket}/${encodedPath}`;
     const response = await fetch(targetUrl, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${serviceKey}`,
-        apikey: serviceKey,
+        Authorization: `Bearer ${creds.serviceKey}`,
+        apikey: creds.serviceKey,
         'Content-Type': contentType,
         'x-upsert': 'true',
       },
       body: new Uint8Array(content),
     });
-    return { mirrored: response.ok, path: `${bucket}/${objectPath}` };
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      return {
+        mirrored: false,
+        path: `${bucket}/${objectPath}`,
+        error: `Supabase Storage upload failed (${response.status}): ${errText.slice(0, 200)}`,
+      };
+    }
+
+    return { mirrored: true, path: `${bucket}/${objectPath}` };
+  } catch (err) {
+    return {
+      mirrored: false,
+      path: `${bucket}/${objectPath}`,
+      error: err instanceof Error ? err.message : 'Supabase Storage upload failed.',
+    };
+  }
+}
+
+export async function downloadFromSupabaseStorage(
+  bucket: 'edna-datasets' | 'edna-reports',
+  objectPath: string
+): Promise<Buffer | null> {
+  const creds = getSupabaseCredentials();
+  if (!creds) return null;
+
+  try {
+    const encodedPath = encodeStoragePath(objectPath);
+    const targetUrl = `${creds.cleanUrl}/storage/v1/object/${bucket}/${encodedPath}`;
+    const response = await fetch(targetUrl, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${creds.serviceKey}`,
+        apikey: creds.serviceKey,
+      },
+    });
+    if (!response.ok) return null;
+    const arrayBuf = await response.arrayBuffer();
+    return Buffer.from(arrayBuf);
   } catch {
-    return { mirrored: false, path: objectPath };
+    return null;
+  }
+}
+
+export async function deleteFromSupabaseStorage(
+  bucket: 'edna-datasets' | 'edna-reports',
+  objectPath: string
+): Promise<boolean> {
+  const creds = getSupabaseCredentials();
+  if (!creds) return false;
+
+  try {
+    const encodedPath = encodeStoragePath(objectPath);
+    const targetUrl = `${creds.cleanUrl}/storage/v1/object/${bucket}/${encodedPath}`;
+    const response = await fetch(targetUrl, {
+      method: 'DELETE',
+      headers: {
+        Authorization: `Bearer ${creds.serviceKey}`,
+        apikey: creds.serviceKey,
+      },
+    });
+    return response.ok;
+  } catch {
+    return false;
   }
 }
