@@ -188,7 +188,7 @@ export function DashboardLayout({
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col relative overflow-x-hidden">
-        <DnaBackgroundAnimation variant="ambient" />
+        <DnaBackgroundAnimation />
         <header
           className={`h-16 border-b px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30 backdrop-blur-md transition-colors ${
             isDark ? 'bg-[#0A1F3D]/90 border-white/10' : 'bg-white/95 border-slate-200'

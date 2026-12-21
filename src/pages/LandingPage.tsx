@@ -354,24 +354,28 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     setTimeout(() => scrollToSection(sectionId), 60);
   };
 
-  // Theme-aware surface tokens
-  const pageBg = isDark ? 'bg-[#061426] text-[#F5F8FC]' : 'bg-[#F5F8FC] text-[#061426]';
-  const sectionPrimary = isDark ? 'bg-[#061426] border-slate-800/80' : 'bg-[#F5F8FC] border-slate-200';
-  const sectionSecondary = isDark ? 'bg-[#0A1F3D]/70 border-slate-800/80' : 'bg-white border-slate-200';
+  // Theme-aware surface tokens (translucent so fixed underwater eDNA world shines through!)
+  const pageBg = isDark ? 'bg-[#030e1c] text-[#F5F8FC]' : 'bg-[#D6EEF7] text-[#041222]';
+  const sectionPrimary = isDark ? 'bg-[#041222]/45 border-slate-700/40 backdrop-blur-[2px]' : 'bg-transparent border-sky-300/40';
+  const sectionSecondary = isDark ? 'bg-[#071b33]/50 border-slate-700/40 backdrop-blur-[4px]' : 'bg-white/10 border-white/25 backdrop-blur-[2px]';
   const cardSurface = isDark
-    ? 'bg-[#0A1F3D] border-slate-700/60 text-[#F5F8FC]'
-    : 'bg-white border-slate-200 text-[#061426]';
+    ? 'bg-[#071b33]/72 border-slate-600/40 text-[#F5F8FC] backdrop-blur-md'
+    : 'bg-white/88 border-sky-200/90 text-[#041222] backdrop-blur-md shadow-sm';
   const cardSubtle = isDark
-    ? 'bg-[#061426]/70 border-slate-700/60 text-[#F5F8FC]'
-    : 'bg-[#F5F8FC] border-slate-200 text-[#061426]';
-  const headingText = isDark ? 'text-[#F5F8FC]' : 'text-[#061426]';
-  const mutedText = isDark ? 'text-[#A9B7C9]' : 'text-slate-600';
+    ? 'bg-[#041222]/65 border-slate-600/40 text-[#F5F8FC] backdrop-blur-md'
+    : 'bg-white/82 border-sky-200/80 text-[#041222] backdrop-blur-md shadow-xs';
+  const headingText = isDark ? 'text-[#F5F8FC]' : 'text-[#041222]';
+  const mutedText = isDark ? 'text-[#A9B7C9]' : 'text-slate-800';
+  const accentCyan = isDark ? 'text-[#21D4FD]' : 'text-[#035899]';
+  const accentTeal = isDark ? 'text-[#26C6A6]' : 'text-[#0F766E]';
   const inputSurface = isDark
-    ? 'bg-[#061426] border-slate-700 text-[#F5F8FC] placeholder:text-slate-400'
-    : 'bg-white border-slate-300 text-[#061426] placeholder:text-slate-400';
+    ? 'bg-[#061426]/80 border-slate-700 text-[#F5F8FC] placeholder:text-slate-400 backdrop-blur-md'
+    : 'bg-white/90 border-sky-300/90 text-[#041222] placeholder:text-slate-600 backdrop-blur-md';
 
   return (
-    <div id="home" className={`min-h-screen transition-colors duration-200 ${pageBg}`}>
+    <div id="home" className={`relative min-h-screen transition-colors duration-200 ${pageBg}`}>
+      <DnaBackgroundAnimation />
+      <div className="relative z-10">
       {/* Sticky Scientific Navigation Bar */}
       <header
         className={`sticky top-0 z-40 border-b ${
@@ -620,16 +624,12 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         )}
       </header>
 
-      {/* Hero Section with Animated 3D Cyan/Ocean-Blue DNA Double Helix */}
+      {/* Hero Section over Full-Viewport Underwater eDNA World */}
       <section
-        className={`relative overflow-hidden border-b ${
-          isDark
-            ? 'bg-gradient-to-b from-[#061426] via-[#0A1F3D] to-[#061426] border-slate-800/80 sci-grid-dark'
-            : 'bg-gradient-to-b from-[#EAF3FC] via-[#F5F8FC] to-white border-slate-200 sci-grid-light'
+        className={`relative overflow-hidden border-b bg-transparent ${
+          isDark ? 'border-slate-800/50' : 'border-sky-300/40'
         }`}
       >
-        <DnaBackgroundAnimation />
-
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-6 flex flex-col justify-center">
@@ -637,27 +637,36 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 className={`inline-flex items-center gap-2 self-start px-3 py-1 rounded-full border text-xs font-medium mb-4 ${
                   isDark
                     ? 'bg-[#0A1F3D]/90 border-[#21D4FD]/30 text-[#21D4FD]'
-                    : 'bg-white border-[#0877C9]/30 text-[#0877C9]'
+                    : 'bg-white/92 border-[#035899]/30 text-[#035899]'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#26C6A6]" />
+                <Sparkles className={`w-3.5 h-3.5 ${accentTeal}`} />
                 <span>Environmental Genomics · Taxonomy · Biodiversity Analytics</span>
               </div>
 
               <h1
-                className={`font-display font-bold tracking-tight leading-[1.08] mb-5 ${headingText}`}
-                style={{ fontSize: 'clamp(2.2rem, 4.1vw, 3.5rem)', textWrap: 'balance' }}
+                className="font-display font-bold tracking-tight leading-[1.08] mb-5 text-[#F5F8FC]"
+                style={{
+                  fontSize: 'clamp(2.2rem, 4.1vw, 3.5rem)',
+                  textWrap: 'balance',
+                  filter: isDark ? 'none' : 'drop-shadow(0 2px 12px rgba(2, 18, 36, 0.45))',
+                }}
               >
                 Explore the Hidden World of{' '}
                 <span
                   className="bg-clip-text text-transparent"
-                  style={{ backgroundImage: 'linear-gradient(120deg, #21D4FD, #26C6A6)' }}
+                  style={{
+                    backgroundImage: 'linear-gradient(120deg, #5CE1FF, #4EE8C8)',
+                  }}
                 >
                   Biodiversity
                 </span>
               </h1>
 
-              <p className={`text-base sm:text-lg leading-relaxed max-w-xl mb-6 ${mutedText}`}>
+              <p
+                className="text-base sm:text-lg leading-relaxed max-w-xl mb-6 text-[#E4F2F9]"
+                style={{ textShadow: isDark ? 'none' : '0 1px 10px rgba(2, 18, 36, 0.55)' }}
+              >
                 Discover, analyze, and understand biodiversity through Environmental DNA, advanced
                 taxonomy, and scientific research data.
               </p>
@@ -665,7 +674,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               {/* Species & Taxonomy Search Bar */}
               <div className="relative max-w-xl mb-6">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-[#A9B7C9] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search
+                    className={`w-4 h-4 z-10 pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 ${
+                      isDark ? 'text-[#A9B7C9]' : 'text-slate-600'
+                    }`}
+                  />
                   <input
                     type="search"
                     value={heroSearch}
@@ -779,7 +792,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               <div className={`mt-1 font-display text-2xl font-bold ${headingText}`}>
                 <AnimatedCounter value={GOVT_EDNA_PORTALS.length} />
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-[#21D4FD]">
+              <div className={`mt-0.5 font-mono text-[11px] font-medium ${accentCyan}`}>
                 CMLRE · IndOBIS · ZSI · BSI · OBIS
               </div>
             </div>
@@ -788,7 +801,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               <div className={`mt-1 font-display text-2xl font-bold ${headingText}`}>
                 <AnimatedCounter value={refDbCount} />
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-[#26C6A6]">
+              <div className={`mt-0.5 font-mono text-[11px] font-medium ${accentTeal}`}>
                 NCBI · BOLD · SILVA · UNITE
               </div>
             </div>
@@ -797,7 +810,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               <div className={`mt-1 font-display text-2xl font-bold ${headingText}`}>
                 <AnimatedCounter value={4} />
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-[#0877C9]">
+              <div className={`mt-0.5 font-mono text-[11px] font-medium ${isDark ? 'text-[#38BDF8]' : 'text-[#035899]'}`}>
                 16S · 18S · COI · ITS
               </div>
             </div>
@@ -806,7 +819,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               <div className={`mt-1 font-display text-2xl font-bold ${headingText}`}>
                 <AnimatedCounter value={6} />
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-[#26C6A6]">
+              <div className={`mt-0.5 font-mono text-[11px] font-medium ${accentTeal}`}>
                 FASTA · FA · FASTQ · FQ · CSV · TSV
               </div>
             </div>
@@ -818,10 +831,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       <section id="features" className={`scroll-mt-16 py-16 lg:py-20 border-b ${sectionSecondary}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="max-w-3xl mb-10">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#26C6A6] mb-2">
+            <p className="text-xs font-semibold uppercase tracking-wider mb-2 text-[#5EEAD4]">
               Platform Capabilities
             </p>
-            <h2 className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${headingText}`}>
+            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#F5F8FC]">
               Built for empirical transparency and scientific rigor
             </h2>
           </Reveal>
@@ -859,7 +872,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                       onClick={() =>
                         user ? onNavigate(card.route) : scrollToSection(card.section)
                       }
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#21D4FD] hover:underline cursor-pointer"
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold hover:underline cursor-pointer ${accentCyan}`}
                     >
                       <span>{user ? 'Open in Workspace' : 'Explore Section'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -877,7 +890,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <Reveal className="lg:col-span-6 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#26C6A6]">
+              <p className={`text-xs font-semibold uppercase tracking-wider ${accentTeal}`}>
                 About Platform · Problem Statement 25042
               </p>
               <h2 className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${headingText}`}>
@@ -895,14 +908,14 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3">
                 <div className={`p-4 rounded-xl border ${cardSurface}`}>
-                  <ShieldCheck className="w-5 h-5 text-[#26C6A6] mb-2" />
+                  <ShieldCheck className={`w-5 h-5 mb-2 ${accentTeal}`} />
                   <div className={`text-sm font-semibold ${headingText}`}>Verified Provenance</div>
                   <div className={`text-xs mt-1 ${mutedText}`}>
                     Simulated demo datasets are strictly separated from real laboratory uploads.
                   </div>
                 </div>
                 <div className={`p-4 rounded-xl border ${cardSurface}`}>
-                  <BarChart3 className="w-5 h-5 text-[#21D4FD] mb-2" />
+                  <BarChart3 className={`w-5 h-5 mb-2 ${accentCyan}`} />
                   <div className={`text-sm font-semibold ${headingText}`}>Ecological Indices</div>
                   <div className={`text-xs mt-1 ${mutedText}`}>
                     Richness, Shannon, Simpson, and Pielou indices calculated from real counts.
@@ -955,7 +968,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {MARKER_QUICK_INFO.map((m) => (
               <div key={m.code} className={`border rounded-xl p-5 ${cardSubtle}`}>
-                <div className="font-mono text-xs font-bold text-[#21D4FD] mb-1">{m.code}</div>
+                <div className={`font-mono text-xs font-bold mb-1 ${accentCyan}`}>{m.code}</div>
                 <div className={`font-display text-sm font-bold mb-1 ${headingText}`}>{m.target}</div>
                 <div className={`text-xs ${mutedText}`}>{m.databases}</div>
               </div>
@@ -973,7 +986,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {TAXONOMY_RANKS.map((item) => (
                 <div key={item.rank} className={`border rounded-xl p-3.5 ${cardSurface}`}>
-                  <div className="text-[11px] font-mono font-bold text-[#26C6A6]">{item.rank}</div>
+                  <div className={`text-[11px] font-mono font-bold ${accentTeal}`}>{item.rank}</div>
                   <div className={`text-xs font-semibold mt-1 ${headingText}`}>{item.example}</div>
                   <div className={`text-[11px] mt-1 ${mutedText}`}>{item.note}</div>
                 </div>
@@ -1002,7 +1015,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 delay={idx * 0.04}
                 className={`border rounded-xl p-6 ${cardSurface}`}
               >
-                <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0877C9]/20 font-mono text-xs font-bold text-[#21D4FD] mb-4">
+                <span className={`inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0877C9]/20 font-mono text-xs font-bold mb-4 ${accentCyan}`}>
                   {item.step}
                 </span>
                 <h3 className={`font-display text-base font-bold mb-2 ${headingText}`}>
@@ -1017,7 +1030,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           <div id="conservation" className={`scroll-mt-16 border rounded-2xl p-6 ${cardSurface}`}>
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#26C6A6] mb-1">
+                <div className={`inline-flex items-center gap-1.5 text-xs font-semibold mb-1 ${accentTeal}`}>
                   <ShieldAlert className="w-4 h-4" />
                   <span>Conservation &amp; Threatened Species Verification</span>
                 </div>
@@ -1138,7 +1151,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono font-semibold text-[#26C6A6] bg-[#26C6A6]/10 px-2 py-0.5 rounded">
+                      <span className={`inline-flex items-center gap-1 text-[11px] font-mono font-semibold bg-[#26C6A6]/10 px-2 py-0.5 rounded ${accentTeal}`}>
                         <Globe2 className="w-3 h-3" />
                         {portal.tag}
                       </span>
@@ -1199,7 +1212,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                      <span className="text-[11px] font-mono font-semibold text-[#26C6A6]">
+                      <span className={`text-[11px] font-mono font-semibold ${accentTeal}`}>
                         {item.source}
                       </span>
                       <span
@@ -1221,7 +1234,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#21D4FD] hover:underline self-start"
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold hover:underline self-start ${accentCyan}`}
                   >
                     <span>Visit Official Source</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -1376,6 +1389,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 }

@@ -73,7 +73,7 @@ export function LoginPage({ onNavigate }: LoginPageProps) {
         isDark ? 'bg-[#061426] text-[#F5F8FC]' : 'bg-[#F5F8FC] text-[#061426]'
       }`}
     >
-      <DnaBackgroundAnimation variant="ambient" />
+      <DnaBackgroundAnimation />
       <div className="relative z-10 max-w-md w-full mx-auto">
         <div className="flex items-center justify-between gap-4 mb-6">
           <button
