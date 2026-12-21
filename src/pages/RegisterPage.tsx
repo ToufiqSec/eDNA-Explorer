@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, Dna, Loader2, X } from 'lucide-react';
+import { DnaBackgroundAnimation } from '../components/DnaBackgroundAnimation';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -88,11 +89,12 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
 
   return (
     <div
-      className={`min-h-screen flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 transition-colors ${
+      className={`relative overflow-hidden min-h-screen flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8 transition-colors ${
         isDark ? 'bg-[#061426] text-[#F5F8FC]' : 'bg-[#F5F8FC] text-[#061426]'
       }`}
     >
-      <div className="max-w-lg w-full mx-auto">
+      <DnaBackgroundAnimation variant="ambient" />
+      <div className="relative z-10 max-w-lg w-full mx-auto">
         <div className="flex items-center justify-between gap-4 mb-6">
           <button
             type="button"

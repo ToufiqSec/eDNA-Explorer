@@ -18,7 +18,7 @@ interface Particle {
   cyan: boolean;
 }
 
-export function DnaBackgroundAnimation() {
+export function DnaBackgroundAnimation({ variant = 'hero' }: { variant?: 'hero' | 'ambient' } = {}) {
   const { isDark } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -80,7 +80,8 @@ export function DnaBackgroundAnimation() {
       ctx.clearRect(0, 0, w, h);
 
       const isMobile = w < 640;
-      const baseAlphaBoost = isDark ? 1 : 0.65;
+      const variantMultiplier = variant === 'ambient' ? 0.72 : 1.2;
+      const baseAlphaBoost = (isDark ? 1 : 0.65) * variantMultiplier;
 
       // 1. Subtle molecular particles & connection points
       const visibleParticles = isMobile ? particles.slice(0, 10) : particles;
@@ -228,7 +229,7 @@ export function DnaBackgroundAnimation() {
       window.removeEventListener('resize', handleResize);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [isDark]);
+  }, [isDark, variant]);
 
   return (
     <div

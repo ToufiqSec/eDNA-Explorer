@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { DnaBackgroundAnimation } from '../components/DnaBackgroundAnimation';
 import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -186,7 +187,8 @@ export function DashboardLayout({
       )}
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col relative overflow-x-hidden">
+        <DnaBackgroundAnimation variant="ambient" />
         <header
           className={`h-16 border-b px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30 backdrop-blur-md transition-colors ${
             isDark ? 'bg-[#0A1F3D]/90 border-white/10' : 'bg-white/95 border-slate-200'
@@ -253,7 +255,7 @@ export function DashboardLayout({
           </div>
         )}
 
-        <main className={`flex-1 max-w-7xl w-full mx-auto ${compactMode ? 'p-3 sm:p-4' : 'p-4 sm:p-6 lg:p-8'}`}>
+        <main className={`relative z-10 flex-1 max-w-7xl w-full mx-auto ${compactMode ? 'p-3 sm:p-4' : 'p-4 sm:p-6 lg:p-8'}`}>
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSection}
