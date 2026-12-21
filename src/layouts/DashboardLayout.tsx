@@ -171,7 +171,7 @@ export function DashboardLayout({
   return (
     <div className={`min-h-screen flex transition-colors duration-300 ${isDark ? 'bg-[#061426]' : 'bg-[#F5F8FC]'}`}>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen z-20">
         {sidebarContent}
       </aside>
 
