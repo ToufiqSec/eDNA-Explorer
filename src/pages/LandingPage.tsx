@@ -368,6 +368,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   const mutedText = isDark ? 'text-[#A9B7C9]' : 'text-slate-800';
   const accentCyan = isDark ? 'text-[#21D4FD]' : 'text-[#035899]';
   const accentTeal = isDark ? 'text-[#26C6A6]' : 'text-[#0F766E]';
+  // High-contrast light typography for headings sitting directly over the deep ocean backdrop
+  const onOceanHeading = 'text-[#F5F8FC] drop-shadow-[0_1px_10px_rgba(2,18,36,0.55)]';
+  const onOceanMuted = 'text-[#E0F2FA] drop-shadow-[0_1px_8px_rgba(2,18,36,0.45)]';
+  const onOceanEyebrow = 'text-[#5EEAD4] drop-shadow-[0_1px_6px_rgba(2,18,36,0.45)]';
   const inputSurface = isDark
     ? 'bg-[#061426]/80 border-slate-700 text-[#F5F8FC] placeholder:text-slate-400 backdrop-blur-md'
     : 'bg-white/90 border-sky-300/90 text-[#041222] placeholder:text-slate-600 backdrop-blur-md';
@@ -890,18 +894,18 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <Reveal className="lg:col-span-6 space-y-4">
-              <p className={`text-xs font-semibold uppercase tracking-wider ${accentTeal}`}>
+              <p className={`text-xs font-semibold uppercase tracking-wider ${onOceanEyebrow}`}>
                 About Platform · Problem Statement 25042
               </p>
-              <h2 className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${headingText}`}>
+              <h2 className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${onOceanHeading}`}>
                 Non-invasive biodiversity intelligence from trace DNA
               </h2>
-              <p className={`text-sm sm:text-base leading-relaxed ${mutedText}`}>
+              <p className={`text-sm sm:text-base leading-relaxed ${onOceanMuted}`}>
                 Environmental DNA (eDNA) consists of genetic material shed by organisms into water,
                 soil, sediment, and air. Analyzing eDNA lets researchers monitor biodiversity
                 without capturing or disturbing habitats.
               </p>
-              <p className={`text-sm sm:text-base leading-relaxed ${mutedText}`}>
+              <p className={`text-sm sm:text-base leading-relaxed ${onOceanMuted}`}>
                 Accurate taxonomic classification connects raw sequences to verified reference
                 databases while preserving honest uncertainty when matches only resolve to genus
                 level.
@@ -948,10 +952,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#26C6A6] mb-2">
+              <p className={`text-xs font-semibold uppercase tracking-wider mb-2 ${onOceanEyebrow}`}>
                 Biodiversity Database &amp; Taxonomy Explorer
               </p>
-              <h2 className={`font-display text-3xl font-bold tracking-tight ${headingText}`}>
+              <h2 className={`font-display text-3xl font-bold tracking-tight ${onOceanHeading}`}>
                 Marker-compatible repositories &amp; 8-rank taxonomy
               </h2>
             </div>
@@ -1000,10 +1004,10 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       <section id="research" className={`scroll-mt-16 py-16 lg:py-20 border-b ${sectionPrimary}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#26C6A6] mb-2">
+            <p className={`text-xs font-semibold uppercase tracking-wider mb-2 ${onOceanEyebrow}`}>
               Research Pipeline
             </p>
-            <h2 className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${headingText}`}>
+            <h2 className={`font-display text-3xl sm:text-4xl font-bold tracking-tight ${onOceanHeading}`}>
               Six-stage sequence validation &amp; analysis workflow
             </h2>
           </div>
@@ -1077,13 +1081,13 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         <div id="govt-data" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#26C6A6] mb-2">
+              <p className={`text-xs font-semibold uppercase tracking-wider mb-2 ${onOceanEyebrow}`}>
                 Resources · Official Government &amp; Public Data
               </p>
-              <h2 className={`font-display text-3xl sm:text-4xl font-bold tracking-tight mb-3 ${headingText}`}>
+              <h2 className={`font-display text-3xl sm:text-4xl font-bold tracking-tight mb-3 ${onOceanHeading}`}>
                 Government &amp; Global eDNA Biodiversity Portals
               </h2>
-              <p className={`text-sm sm:text-base leading-relaxed ${mutedText}`}>
+              <p className={`text-sm sm:text-base leading-relaxed ${onOceanMuted}`}>
                 Verified national and intergovernmental portals supporting Indian marine and
                 terrestrial biodiversity inventories, Darwin Core eDNA standards, and open
                 reference datasets.
@@ -1091,7 +1095,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
 
             <div className="relative w-full lg:w-64">
-              <Search className="w-4 h-4 text-[#A9B7C9] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search
+                className={`w-4 h-4 z-10 pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ${
+                  isDark ? 'text-[#A9B7C9]' : 'text-slate-600'
+                }`}
+              />
               <input
                 type="search"
                 value={portalQuery}
@@ -1250,13 +1258,13 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       <section id="contact" className={`scroll-mt-16 py-16 lg:py-20 border-b ${sectionPrimary}`}>
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <Reveal className="text-center mb-10">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#26C6A6] mb-2">
+            <p className={`text-xs font-semibold uppercase tracking-wider mb-2 ${onOceanEyebrow}`}>
               Research Collaboration
             </p>
-            <h2 className={`font-display text-3xl font-bold tracking-tight mb-3 ${headingText}`}>
+            <h2 className={`font-display text-3xl font-bold tracking-tight mb-3 ${onOceanHeading}`}>
               Contact the eDNA Explorer Team
             </h2>
-            <p className={`text-sm sm:text-base ${mutedText}`}>
+            <p className={`text-sm sm:text-base ${onOceanMuted}`}>
               Questions about marker compatibility, institutional onboarding, or biodiversity
               reporting workflows? Send us a message below.
             </p>
@@ -1327,7 +1335,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
 
             {contactStatus === 'sent' && (
-              <div className="flex items-center gap-2 text-sm text-[#26C6A6] bg-[#26C6A6]/10 border border-[#26C6A6]/30 rounded-lg px-4 py-3">
+              <div className={`flex items-center gap-2 text-sm bg-[#26C6A6]/10 border border-[#26C6A6]/30 rounded-lg px-4 py-3 ${accentTeal}`}>
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{contactFeedback}</span>
               </div>

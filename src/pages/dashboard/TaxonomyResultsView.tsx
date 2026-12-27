@@ -191,8 +191,8 @@ export function TaxonomyResultsView({ onNavigate }: TaxonomyResultsViewProps) {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-[#F8FAF9] text-xs font-semibold text-slate-600">
-                <th className="py-3 px-4">Sequence ID</th>
-                <th className="py-3 px-4">
+                <th className="py-3 px-3">Sequence ID</th>
+                <th className="py-3 px-3">
                   <button
                     type="button"
                     onClick={() => toggleSort('scientificName')}
@@ -202,9 +202,9 @@ export function TaxonomyResultsView({ onNavigate }: TaxonomyResultsViewProps) {
                     <ArrowUpDown className="w-3 h-3" />
                   </button>
                 </th>
-                <th className="py-3 px-4">Rank &amp; Hierarchy</th>
-                <th className="py-3 px-4">Reference</th>
-                <th className="py-3 px-4 text-right">
+                <th className="py-3 px-3">Rank &amp; Hierarchy</th>
+                <th className="py-3 px-3">Reference</th>
+                <th className="py-3 px-3 text-right">
                   <button
                     type="button"
                     onClick={() => toggleSort('sequenceIdentity')}
@@ -214,49 +214,49 @@ export function TaxonomyResultsView({ onNavigate }: TaxonomyResultsViewProps) {
                     <ArrowUpDown className="w-3 h-3" />
                   </button>
                 </th>
-                <th className="py-3 px-4 text-right">Coverage</th>
-                <th className="py-3 px-4 text-right">E-Value</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Inspect</th>
+                <th className="py-3 px-3 text-right">Coverage</th>
+                <th className="py-3 px-3 text-right">E-Value</th>
+                <th className="py-3 px-3">Status</th>
+                <th className="py-3 px-3 text-right">Inspect</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {paged.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-8 px-4 text-center text-sm text-slate-500">
+                  <td colSpan={9} className="py-8 px-3 text-center text-sm text-slate-500">
                     No taxonomy records match the current search or filters.
                   </td>
                 </tr>
               ) : (
                 paged.map((row) => (
                 <tr key={row.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-4 font-mono text-xs text-slate-700">{row.sequenceId}</td>
-                  <td className="py-3 px-4">
+                  <td className="py-3 px-3 font-mono text-xs text-slate-700">{row.sequenceId}</td>
+                  <td className="py-3 px-3">
                     <div className="font-medium text-slate-900 italic">
                       {row.scientificName}
                     </div>
                     <div className="text-xs text-slate-500">{row.organismName}</div>
                   </td>
-                  <td className="py-3 px-4 text-xs text-slate-600">
+                  <td className="py-3 px-3 text-xs text-slate-600">
                     <div className="font-medium text-slate-800">{row.taxonomicRank}</div>
                     <div>
                       {row.phylum} · {row.family} · {row.genus}
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-xs">
+                  <td className="py-3 px-3 text-xs">
                     <div className="text-slate-800">{row.referenceDatabase}</div>
                     <div className="font-mono text-slate-500">{row.referenceAccession}</div>
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-xs">
+                  <td className="py-3 px-3 text-right font-mono tabular-nums text-xs">
                     {row.sequenceIdentity > 0 ? `${row.sequenceIdentity.toFixed(2)}%` : '—'}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-xs">
+                  <td className="py-3 px-3 text-right font-mono tabular-nums text-xs">
                     {row.queryCoverage > 0 ? `${row.queryCoverage.toFixed(1)}%` : '—'}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-xs text-slate-600">
+                  <td className="py-3 px-3 text-right font-mono tabular-nums text-xs text-slate-600">
                     {row.eValue || '—'}
                   </td>
-                  <td className="py-3 px-4 text-xs font-medium">
+                  <td className="py-3 px-3 text-xs font-medium">
                     <span
                       className={
                         row.confidenceStatus === 'High Confidence'

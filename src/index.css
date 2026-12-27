@@ -57,13 +57,13 @@
 }
 
 .glass-nav-dark {
-  background: rgba(6, 20, 38, 0.82);
+  background: rgba(6, 20, 38, 0.94);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
 .glass-nav-light {
-  background: rgba(245, 248, 252, 0.88);
+  background: rgba(245, 248, 252, 0.94);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }

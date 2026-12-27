@@ -22,7 +22,7 @@ import { AuthRequest, requireAdmin, requireAuth, syncOrFetchProfile } from '../m
 import { createRateLimiter } from '../middleware/rateLimit.ts';
 import { calculateBiodiversityIndices } from '../services/biodiversityCalc.ts';
 import { generateScientificInterpretation } from '../services/geminiService.ts';
-import { ensureDefaultConfigSeeded } from '../services/seedData.ts';
+import { DEFAULT_REFERENCE_DATABASES, ensureDefaultConfigSeeded } from '../services/seedData.ts';
 import { parseAndValidateSequenceFile } from '../services/sequenceParser.ts';
 import {
   buildPendingTaxonomyRow,
@@ -113,15 +113,23 @@ apiRouter.get('/health', async (_req, res) => {
 
 apiRouter.get('/config/public', async (_req, res) => {
   try {
-    const settings = await db.select().from(systemSettings).limit(1);
-    const dbs = await db.select().from(referenceDatabases).orderBy(referenceDatabases.id);
+    let settings = await db.select().from(systemSettings).limit(1);
+    let dbs = await db.select().from(referenceDatabases).orderBy(referenceDatabases.id);
+    if (dbs.length === 0 || settings.length === 0) {
+      await ensureDefaultConfigSeeded(true);
+      settings = await db.select().from(systemSettings).limit(1);
+      dbs = await db.select().from(referenceDatabases).orderBy(referenceDatabases.id);
+    }
     res.json({
       settings: settings[0] || {
         maxFileSizeMb: 25,
         allowedFormats: 'fasta,fa,fastq,fq,csv,tsv',
         maintenanceMode: false,
       },
-      referenceDatabases: dbs,
+      referenceDatabases:
+        dbs.length > 0
+          ? dbs
+          : DEFAULT_REFERENCE_DATABASES.map((item, idx) => ({ id: idx + 1, ...item })),
     });
   } catch (err) {
     console.error('Error reading public config:', err);

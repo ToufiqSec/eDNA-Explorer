@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '../integrations/supabase/authClient';
 import { apiRequest } from '../services/apiClient';
@@ -95,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfileRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const syncInFlightRef = useRef<Promise<void> | null>(null);
 
   const syncProfileFromBackend = async (extra?: {
     fullName?: string;
@@ -102,16 +103,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     researchField?: string;
     country?: string;
   }) => {
-    try {
-      const res = await apiRequest<{ profile: UserProfileRecord }>('/api/auth/sync-profile', {
-        method: 'POST',
-        body: JSON.stringify(extra || {}),
-      });
-      setProfile(res.profile);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load profile.';
-      setAuthError(message);
+    if (!extra && syncInFlightRef.current) {
+      return syncInFlightRef.current;
     }
+    const task = (async () => {
+      try {
+        const res = await apiRequest<{ profile: UserProfileRecord }>('/api/auth/sync-profile', {
+          method: 'POST',
+          body: JSON.stringify(extra || {}),
+        });
+        setProfile(res.profile);
+        setAuthError(null);
+      } catch (err) {
+        const status = (err as { status?: number })?.status;
+        if (status === 401) {
+          // Clear expired/invalid cached session quietly so no repeated 401s fire
+          await supabase.auth.signOut().catch(() => {});
+          setUser(null);
+          setProfile(null);
+          return;
+        }
+        const message = err instanceof Error ? err.message : 'Failed to load profile.';
+        setAuthError(message);
+      }
+    })();
+    if (!extra) {
+      syncInFlightRef.current = task.finally(() => {
+        syncInFlightRef.current = null;
+      });
+      return syncInFlightRef.current;
+    }
+    return task;
   };
 
   useEffect(() => {

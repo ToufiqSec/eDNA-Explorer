@@ -13,7 +13,8 @@ export const getFreshIdToken = getFreshAccessToken;
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
-  authenticated = true
+  authenticated = true,
+  retried = false
 ): Promise<T> {
   const headers = new Headers(options.headers || {});
   if (authenticated) {
@@ -28,6 +29,14 @@ export async function apiRequest<T>(
     ...options,
     headers,
   });
+
+  // If a cached Supabase JWT expired between checks, refresh once and retry transparently
+  if (res.status === 401 && authenticated && !retried) {
+    const { data: refreshed, error: refreshErr } = await supabase.auth.refreshSession();
+    if (!refreshErr && refreshed.session?.access_token) {
+      return apiRequest<T>(path, options, authenticated, true);
+    }
+  }
 
   if (!res.ok) {
     let errMsg = `Request failed (${res.status})`;

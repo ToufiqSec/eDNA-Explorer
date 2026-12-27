@@ -99,8 +99,10 @@ export function RegisterPage({ onNavigate }: RegisterPageProps) {
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className={`inline-flex items-center gap-1.5 text-sm cursor-pointer ${
-              isDark ? 'text-[#A9B7C9] hover:text-[#21D4FD]' : 'text-slate-600 hover:text-[#0877C9]'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
+              isDark
+                ? 'bg-[#0A1F3D]/80 border-white/15 text-[#F5F8FC] hover:text-[#21D4FD]'
+                : 'bg-white/92 border-sky-200 text-[#061426] shadow-sm hover:text-[#0877C9]'
             }`}
           >
             <ArrowLeft className="w-4 h-4" />
